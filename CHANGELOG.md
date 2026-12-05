@@ -1,5 +1,10 @@
 # What's new in Potato Quiz
 
+## 5.1.0 — 2026-12-05
+- **Answers are shuffled fairly.** The right answer used to land on A or B about two thirds of the time. Now every letter is equally likely.
+- **Categories are grouped into sections:** 🎬 Screen, 🎮 Games, 📚 Books & Music, 🌍 Culture, 🔬 Science & Tech, 🏛️ History & Places, 🏥 Health, 🏠 Everyday Life and 🔞 After Dark. Each section can be turned on or off in one tap on the setup screen. This replaces the old "Turn culture off" button.
+- **A question can belong to more than one category.** It's in play if any of its categories is on, and it can come up when any of them is picked. In Edit Questions, use **Also in** to add a question to other categories.
+
 ## 5.0.0 — 2026-12-05
 - **❤️ New: Survival mode.** Pick it under **Game mode** when you set up a game.
   - Everyone starts with 5 lives (you can change this). A wrong answer costs one, and the last player standing wins.
