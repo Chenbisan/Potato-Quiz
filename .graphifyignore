@@ -1,0 +1,23 @@
+# Data: the question bank is 14 MB of JSON, not code
+questions.json
+*.json
+# Media
+music/
+*.m4a
+*.mp3
+*.png
+*.jpg
+# Database setup scripts and secrets (none are stored here, but never index them)
+tools/*.sql
+.env
+.env.*
+*.key
+*.pem
+# Build and tool output
+graphify-out/
+.git/
+node_modules/
+# With VCS ignore rules off for the graph, keep these out explicitly
+CLAUDE.md
+.DS_Store
+.claude/

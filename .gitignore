@@ -1,0 +1,16 @@
+# Graphify code graph (local only, rebuilt with `graphify update .`)
+graphify-out/
+# Local assistant notes written by `graphify claude install`
+CLAUDE.md
+.DS_Store
+# Generated copy of index.html's JavaScript for the code graph (tools/graph-src.py)
+graph-src/
+# Local Claude Code hooks from `graphify claude install` (machine-specific paths)
+.claude/
+# Secrets and local environment files: GitHub Pages publishes every committed file
+.env
+.env.*
+*.key
+*.pem
+*.local
+node_modules/

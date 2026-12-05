@@ -162,6 +162,13 @@
   .credit { margin: -14px 0 0; text-align: center; font-size: .8rem; letter-spacing: .04em; color: var(--muted); opacity: .8; }
   .credit b { color: var(--accent-ink); font-weight: 700; }
   .joinFoot { margin: 26px 0 0; font-size: .9rem; }
+  .survivalOpts { gap: 18px; margin-top: 10px; flex-wrap: wrap; } .survivalOpts label { display: flex; align-items: center; gap: 8px; }
+  .survivalOpts input { width: 64px; text-align: center; }
+  .lives { font-size: .8rem; letter-spacing: -1px; margin-right: 6px; white-space: nowrap; } .lives .gone { filter: grayscale(1); opacity: .3; } .lives.many { letter-spacing: 0; font-size: .9rem; }
+  #liveBoard li.out { opacity: .5; } #liveBoard li.out .rowName { text-decoration: line-through; }
+  .turnChip.out { opacity: .45; text-decoration: line-through; }
+  .okCount { font-size: .75rem; margin-right: 2px; opacity: .8; }
+  .rampNote { text-align: center; margin: 14px 0 0; }
   #fbKinds button.on { background: var(--accent); color: #222; font-weight: 700; border-color: var(--accent); }
   #fbMsg { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--deep); color: var(--text); resize: vertical; }
   .coffeePop { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px);
@@ -203,6 +210,7 @@
   #liveBoard li.angel::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
     background: linear-gradient(110deg, transparent 30%, rgba(255, 249, 225, .28) 50%, transparent 70%) 0 0 / 250% 100%; animation: angelShimmer 3.2s linear infinite; }
   .turnChip.angel { border-color: #fff1bf; box-shadow: 0 0 14px 2px rgba(255, 236, 170, .55); animation: angelChip 2.6s ease-in-out infinite; }
+  .pcScores div.out { opacity: .5; text-decoration: line-through; }
   .pcScores div.angel { box-shadow: inset 0 0 0 2px #fff1bf, inset 0 0 14px rgba(255, 236, 170, .45); }
   @keyframes angelGlow { 50% { filter: brightness(1.12); } }
   @keyframes angelChip { 50% { box-shadow: 0 0 22px 5px rgba(255, 240, 190, .8); } }
@@ -382,8 +390,9 @@
   .timer.paused { opacity: .55; }
   @keyframes pulse { to { transform: scale(1.12); } }
   .timesUp { text-align: center; font-size: 1.8rem; font-weight: 900; color: var(--bad); margin-bottom: 6px; }
-  .catToggle { border-radius: 999px; padding: 7px 14px; background: transparent; border: 2px solid var(--line); color: var(--muted); text-decoration: line-through; }
-  .catToggle.on { background: var(--c); border-color: var(--c); color: #111; font-weight: 700; text-decoration: none; }
+  .catToggle { border-radius: 999px; padding: 7px 14px; background: transparent; border: 2px solid var(--line); color: var(--muted); opacity: .6; } /* not selected: dimmed */
+  .catToggle:hover { opacity: .85; }
+  .catToggle.on { background: var(--c); border-color: var(--c); color: #111; font-weight: 700; opacity: 1; }
   .catToggle small { opacity: .7; margin-left: 4px; }
   /* How to play card */
   .howBox { text-align: left; }
@@ -470,6 +479,47 @@
     .gameTop { flex-wrap: wrap; }
     .turnStrip { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 6px 2px; }
     .turnChip { white-space: nowrap; }
+  }
+  /* 📱 Phones, foldables and tablets. The pick buttons grow and shrink with the window height (124px on a tall
+     screen), so on a short screen both rows and the item bar fit without scrolling. */
+  .tierPick button { height: clamp(64px, calc(15vh / var(--z, 1)), 124px); }
+  /* when the question area does scroll, soft shadows at the top/bottom edge show there's more (touch screens hide scrollbars) */
+  .game.fitted #stage { background:
+      linear-gradient(var(--panel) 30%, transparent) center top / 100% 28px no-repeat local,
+      linear-gradient(transparent, var(--panel) 70%) center bottom / 100% 28px no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(0,0,0,.5), transparent) center top / 100% 12px no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.5), transparent) center bottom / 100% 12px no-repeat scroll,
+      var(--panel); }
+  /* short landscape screens (a foldable's inner screen, a phone or small tablet on its side): tighter header, feed and cards */
+  @media (orientation: landscape) and (max-height: 700px) {
+    #game.screen { padding-top: 8px; padding-bottom: 8px; }
+    .gameTop { margin-bottom: 4px; }
+    .roundBadge { min-width: 62px; padding: 3px 10px; } .roundBadge small { font-size: .58rem; letter-spacing: 1.5px; } .roundBadge b { font-size: 1.45rem; }
+    .turnChip { padding: 5px 12px; font-size: .95rem; }
+    .menuBtn { width: 40px; height: 36px; font-size: 1.2rem; }
+    #game .feed { padding: 3px 10px; } #game .feedLines { height: 36px; }
+    #game #stage { padding: 10px 14px; }
+    #game .turn { font-size: 1.15rem; margin-bottom: 6px; }
+    #game .tierPick { gap: 8px; } .tierPick button { font-size: 1.05rem; }
+    #game .itemBar { margin-top: 8px; padding-top: 8px; }
+    .itemList { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+    .itemCard { padding: 6px 10px; } .itemCard small { -webkit-line-clamp: 1; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  }
+  /* tablets held upright: a slimmer scoreboard leaves the question area room for 3 buttons across */
+  @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+    .game { grid-template-columns: 1fr 240px; }
+    .boardHead h3 { font-size: 1.05rem; } #targetInfo { font-size: .75rem; padding: 2px 8px; }
+  }
+  #targetInfo { white-space: nowrap; }
+  /* phones held upright: 3 smaller buttons across instead of 2 big ones, and a compact header */
+  @media (max-width: 760px) {
+    .tierPick { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+    .tierPick button { height: clamp(64px, calc(11vh / var(--z, 1)), 96px); font-size: 1rem; padding: 6px; }
+    .tierPick button small { font-size: .78rem; }
+    .roundBadge { min-width: 62px; padding: 3px 10px; } .roundBadge small { font-size: .58rem; } .roundBadge b { font-size: 1.45rem; }
+    #game #stage { padding: 12px; }
+    .itemList { gap: 8px; } .itemCard { padding: 8px 10px; }
+    .itemCard small { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
   }
   .rowTag { font-size: .62rem; font-weight: 900; letter-spacing: 1px; padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; }
   .rowTag.now { background: var(--accent); color: #222; }
@@ -588,7 +638,7 @@
   .pcScores { display: grid; gap: 4px; margin-top: 16px; text-align: left; }
   .pcTabs { display: flex; gap: 6px; margin-top: 14px; } .pcTabs > * { flex: 1; padding: 8px; border-radius: 10px; font-weight: 700; font-size: .9rem; background: var(--panel2); color: var(--muted); border: 1px solid transparent; text-align: center; }
   .pcTabs > .on { color: var(--text); border-color: var(--accent); }
-  .pcHistory { margin-top: 10px; text-align: left; max-height: 46vh; overflow-y: auto; }
+  .pcHistory { margin-top: 10px; text-align: left; } /* grows with the page: no scrolling box inside the phone screen */
   .pcHist { padding: 7px 10px; margin-bottom: 5px; border-radius: 8px; background: var(--panel2); font-size: .85rem; line-height: 1.35; }
   .pcHist .feedRound { margin-right: 6px; }
   .pcBag { margin-top: 10px; text-align: left; } .pcBag > p { margin: 0 0 8px; font-size: .9rem; }
@@ -679,6 +729,12 @@
       <button class="small ghost" id="clearPlayersBtn" onclick="clearPlayers()">Clear all</button>
     </div>
     <button class="primary" style="margin-top:4px;font-size:1.2rem" onclick="startGame()">Start game →</button>
+  </div>
+  <div class="card" id="modeCard">
+    <h3 style="margin:0">Game mode</h3>
+    <div class="chips" id="modePicker"></div>
+    <div class="row survivalOpts" id="survivalOpts"></div>
+    <p class="muted" style="margin-bottom:0" id="modeInfo"></p>
   </div>
   <div class="card" id="roomCard"></div>
   <div class="card" id="recentCard">
@@ -1029,9 +1085,9 @@
   <div class="card" data-stab="timing">
     <h3 style="margin-top:0">⏩ Pacing</h3>
     <div class="setting">
-      <div class="setName">📱 Move on after a phone answer</div>
-      <div class="ctrl"><input type="number" id="phoneAutoNext" min="0" max="30" step="0.5" style="width:90px" onchange="const v = +this.value; if (v >= 0) { data.settings.phoneAutoNext = Math.min(30, v); save(); toast('Saved'); }"><span class="unit">seconds (0 = the host taps Next on the TV)</span></div>
-      <div class="help">When a player answers on their phone, the result shows for this long and then the game goes on by itself. Phones never show a Next button.</div>
+      <div class="setName">⏩ Move on after an answer</div>
+      <div class="ctrl"><input type="number" id="phoneAutoNext" min="0" max="30" step="0.5" style="width:90px" onchange="const v = +this.value; if (v >= 0) { data.settings.phoneAutoNext = Math.min(30, v); save(); toast('Saved'); }"><span class="unit">seconds (0 = the host taps Next)</span></div>
+      <div class="help">After a player picks an answer, on their phone or on the TV, the result shows for this long and then the game goes on to the next player by itself. Phones never show a Next button. With no answer choices shown, the host still marks each answer.</div>
     </div>
     <div class="setting">
       <div class="setName">🎒 Item cards stay on screen for</div>
@@ -1145,7 +1201,7 @@
 <script>
 // ---------- Storage ----------
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION = '4.3.1';
+const APP_VERSION = '5.0.0';
 const CHANGELOG_URL = 'https://github.com/Chenbisan/Potato-Quiz/blob/main/CHANGELOG.md';
 const KEY = 'potatoQuizData_v1';
 // One-time move of anything saved before the app was renamed from "Team Quiz"
@@ -1477,19 +1533,31 @@ let data; // loaded at startup (bottom of script), once the item catalog is defi
 // Saves (2.0+) keep only what the player changed; the starter bank always comes fresh from questions.json:
 //   edits: id -> a starter question they changed · deleted: starter ids they removed · own: questions they added
 const SAVE_KEY = 'potatoQuizData_v2';
+// If a save can't be read (damaged, or a migration fails on it), a copy is kept under SAVE_KEY + '_broken' before the
+// game starts fresh, so the next save can't destroy it; finishStart() tells the player.
+let loadProblem = null;
+function keepBrokenSave(key, raw, e) {
+  if (!raw) return;
+  try { if (!localStorage.getItem(key + '_broken')) localStorage.setItem(key + '_broken', raw); } catch (e2) {}
+  loadProblem = e?.message || String(e);
+}
 function load() {
+  let raw = null;
   try {
-    const st = JSON.parse(localStorage.getItem(SAVE_KEY));
+    raw = localStorage.getItem(SAVE_KEY);
+    const st = JSON.parse(raw);
     if (st && st.tiers) return upgrade(fromSave(st));
-  } catch (e) {}
+  } catch (e) { keepBrokenSave(SAVE_KEY, raw, e); return upgrade(defaultData()); }
+  let oldRaw = null;
   try { // a full save from before 2.0: upgrade it, then switch it to the new format
-    const old = JSON.parse(localStorage.getItem(KEY));
+    oldRaw = localStorage.getItem(KEY);
+    const old = JSON.parse(oldRaw);
     if (old && old.tiers && old.questions) {
       const d = upgrade(old);
       if (writeSave(d)) localStorage.removeItem(KEY);
       return d;
     }
-  } catch (e) {}
+  } catch (e) { keepBrokenSave(KEY, oldRaw, e); }
   return upgrade(defaultData());
 }
 // Starter bank + the player's changes -> the full working data
@@ -1501,6 +1569,26 @@ function fromSave(st) {
   const ids = new Set((d.tiers || []).map(t => t.id));
   d.questions.forEach(q => { if (!ids.has(q.tierId) && !edits[q.id] && /^t\d+$/.test(q.tierId)) q.tierId = d.tiers[Math.min(+q.tierId.slice(1), d.tiers.length) - 1]?.id; });
   d.questions = d.questions.filter(q => q.tierId);
+  return d;
+}
+// Anything imported from a file is untrusted: ids and colors end up inside HTML attributes and inline handlers, so
+// only plain ids and hex colors get in, and questions must point at a tier and category that exist.
+const SAFE_ID = /^[\w-]{1,80}$/, SAFE_COLOR = /^#[0-9a-f]{3,8}$/i;
+function cleanImported(d) {
+  if (!Array.isArray(d.tiers) || !Array.isArray(d.questions)) throw new Error('Not a Potato Quiz file');
+  const color = c => SAFE_COLOR.test(c) ? c : '#888888', str = x => String(x ?? '');
+  d.tiers = d.tiers.filter(t => t && SAFE_ID.test(t.id)).map(t => ({ ...t, name: str(t.name), points: Math.max(0, Number(t.points) || 0), color: color(t.color) }));
+  if (!d.tiers.length) throw new Error('This file has no difficulties');
+  d.categories = (Array.isArray(d.categories) ? d.categories : []).filter(c => c && SAFE_ID.test(c.id))
+    .map(c => ({ ...c, name: str(c.name), group: c.group == null ? c.group : str(c.group), color: color(c.color) }));
+  const tierIds = new Set([...d.tiers.map(t => t.id), IMPOSSIBLE_TIER.id]), catIds = new Set(d.categories.map(c => c.id)), seen = new Set();
+  d.questions = d.questions.filter(q => q && typeof q.text === 'string' && typeof q.answer === 'string').map(q => {
+    let id = SAFE_ID.test(q.id) && !seen.has(q.id) ? q.id : uid(); seen.add(id);
+    const media = q.media && SAFE_ID.test(q.media.id) && ['image', 'audio'].includes(q.media.type) ? { id: q.media.id, type: q.media.type } : undefined;
+    return { ...q, id, tierId: tierIds.has(q.tierId) ? q.tierId : d.tiers[0].id, categoryId: catIds.has(q.categoryId) ? q.categoryId : '',
+      wrong: Array.isArray(q.wrong) ? q.wrong.map(str) : [], media };
+  });
+  if (d.settings != null && (typeof d.settings !== 'object' || Array.isArray(d.settings))) delete d.settings;
   return d;
 }
 const qSig = q => JSON.stringify([q.text, q.answer, q.wrong || [], q.tierId, q.categoryId || '', q.media || null]);
@@ -1527,7 +1615,7 @@ function upgrade(d) {
   d.settings.timer ??= { enabled: true, seconds: 30, sound: true };
   d.settings.timer.lateCorrect ??= true;
   d.settings.introSeconds ??= 2.5;
-  d.settings.phoneAutoNext ??= 3; // seconds before a phone player's answer moves on by itself (0 = the host taps Next)
+  d.settings.phoneAutoNext ??= 3; // seconds before a picked answer (phone or TV) moves on by itself (0 = the host taps Next); the name is from when it was phones only
   d.settings.fx ??= true;  // animations: screen transitions, flying points
   d.settings.sfx ??= true; // sound effects
   d.settings.audio = { master: 80, sfx: 70, music: 70, musicOn: true, style: 'lounge', ...(d.settings.audio || {}) }; // volumes in %
@@ -1708,6 +1796,7 @@ function upgrade(d) {
   d.settings.itemCardSeconds ??= 6; // item-gained cards stay this long
   d.settings.uiScale ??= 'auto';     // screen size: 'auto' or a fixed zoom like 1.25
   d.settings.theme ??= 'dark';       // 'dark' or 'light'      // small interface sounds: hovering and clicking buttons, turn changes
+  d.settings.survival ??= { lives: 5, ramp: 3 }; // ❤️ Survival: starting lives, and rounds per difficulty step
   d.settings.items ??= defaultItemSettings();
   const itemDefaults = defaultItemSettings();
   d.settings.items.enabled ??= true; d.settings.items.streaks ??= [...itemDefaults.streaks];
@@ -1830,8 +1919,6 @@ function go(id) {
 }
 // "Coming soon" banner on the main menu — edit this list to tell players what's in the works
 const NEWS = [
-  { icon: '🛡️', title: 'Survival mode', text: 'A brand-new way to play, coming in a future update.' },
-  { icon: '🎒', title: 'New items', text: 'More ways to help yourself and mess with your friends.' },
 ];
 function renderNews() {
   document.getElementById('news').innerHTML = NEWS.length ? `<div class="newsHead">🚧 Coming soon</div>
@@ -2032,19 +2119,34 @@ async function exportData() {
     const blob = await mediaGet(q.media.id);
     if (blob) mediaFiles[q.media.id] = await blobToDataUrl(blob);
   }
-  const blob = new Blob([JSON.stringify({ ...data, mediaFiles })], { type: 'application/json' });
+  // Only the player's changes go in (like the saved game), so restoring an old backup never undoes later question fixes
+  const blob = new Blob([JSON.stringify({ format: 'potato-quiz-backup', formatVersion: 2, ...toSave(data), mediaFiles })], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'potato-quiz-questions.json'; a.click();
 }
 async function importData(input) {
   const f = input.files[0]; if (!f) return;
   try {
-    const d = JSON.parse(await f.text());
-    if (!d.tiers || !d.questions) throw new Error('Not a Potato Quiz file');
-    if (!await ask(`Your current questions will be replaced with the <b>${d.questions.length}</b> questions in this file.`, { title: 'Import questions?', icon: '📥', ok: 'Replace questions', danger: true })) return;
-    const files = d.mediaFiles || {}; delete d.mediaFiles;
+    let d = JSON.parse(await f.text()), note = '';
+    if (!d || typeof d !== 'object') throw new Error('Not a Potato Quiz file');
+    const files = d.mediaFiles && typeof d.mediaFiles === 'object' ? d.mediaFiles : {}; delete d.mediaFiles;
+    if (d.format === 'potato-quiz-backup') { // 5.0+: just the changes, on top of today's question bank
+      if (!d.tiers || typeof d.edits !== 'object' || !Array.isArray(d.deleted) || !Array.isArray(d.own)) throw new Error('This backup file is damaged');
+      d = fromSave({ ...d, edits: Object.fromEntries(Object.entries(d.edits).filter(([k]) => SAFE_ID.test(k))) });
+    } else if (d.questions && d.seedVersion !== SEED_VERSION) { // an older full backup: its built-in questions are out of date
+      const bank = seedQuestions().map(({ since, ...q }) => q), bankIds = new Set(bank.map(q => q.id));
+      d.questions = bank.concat((Array.isArray(d.questions) ? d.questions : []).filter(q => !bankIds.has(q?.id)));
+      d.seedVersion = SEED_VERSION;
+      note = '<br><br>This backup is from an older version of the game, so it brings back your own questions, settings, difficulties and categories, but changes to built-in questions are left out.';
+    }
+    if (Array.isArray(d.categories)) for (const c of DEFAULT.categories) if (!d.categories.some(x => x?.id === c.id)) d.categories.push(structuredClone(c));
+    // Build and check everything first: nothing is replaced unless the whole file is good
+    const next = upgrade(cleanImported(d));
+    if (!await ask(`Your current questions will be replaced with the <b>${next.questions.length}</b> questions in this file.${note}`, { title: 'Import questions?', icon: '📥', ok: 'Replace questions', danger: true })) return;
+    const blobs = [];
+    for (const [id, url] of Object.entries(files)) if (SAFE_ID.test(id) && /^data:(image|audio)\//.test(url)) blobs.push([id, await (await fetch(url)).blob()]); // only embedded files, never links
     await mediaClear();
-    for (const [id, url] of Object.entries(files)) if (/^data:(image|audio)\//.test(url)) await mediaPut(id, await (await fetch(url)).blob()); // only embedded files, never links
-    data = upgrade(d); save(); renderSettings(); toast('Imported!');
+    for (const [id, blob] of blobs) await mediaPut(id, blob);
+    data = next; save(); renderSettings(); toast('Imported!');
   } catch (e) { notice(esc(e.message), { title: 'Import failed', icon: '⚠️' }); }
   finally { input.value = ''; }
 }
@@ -2286,6 +2388,25 @@ function renderChoicePicker() {
     0: 'No answers are shown: players say their answer out loud, then reveal it and mark it right or wrong.',
   }[choiceCount()];
 }
+// 🏁 Points race (the normal game) or ❤️ Survival: lives instead of points, the game sets the difficulty, last one standing
+// wins (one player = an endless run). The choice is per game, like answer choices; lives and the ramp are settings.
+const gameModeChoice = () => roster.mode === 'survival' ? 'survival' : 'points';
+function setGameMode(m) { roster.mode = m; saveRoster(); renderModePicker(); renderSetup(); }
+function saveSurvivalOpt(k, v) {
+  const n = Math.max(1, Math.min(10, parseInt(v) || 0)); data.settings.survival[k] = n; save(); renderModePicker(); renderSetup();
+}
+function renderModePicker() {
+  const m = gameModeChoice(), sv = data.settings.survival;
+  document.getElementById('modePicker').innerHTML = [['points', '🏁 Points race', `First to ${data.settings.targetPoints}`, '#4da3ff'], ['survival', '❤️ Survival', 'Last one standing', '#ff5e7a']].map(([k, name, label, col]) =>
+    `<button class="catToggle ${m === k ? 'on' : ''}" style="--c:${col}" onclick="setGameMode('${k}')">${m === k ? '✓' : '○'} ${name} <small>${label}</small></button>`).join('');
+  const opts = document.getElementById('survivalOpts');
+  opts.style.display = m === 'survival' ? '' : 'none';
+  opts.innerHTML = `<label>❤️ Lives each <input type="number" min="1" max="10" value="${sv.lives}" onchange="saveSurvivalOpt('lives', this.value)"></label>
+    <label>📈 Harder every <input type="number" min="1" max="10" value="${sv.ramp}" onchange="saveSurvivalOpt('ramp', this.value)"> rounds</label>`;
+  document.getElementById('modeInfo').innerHTML = m === 'survival'
+    ? `Everyone starts with <b>${sv.lives}</b> ❤️ and a wrong answer costs one. The game picks the difficulty: Easy, then Medium, then Hard, one step every <b>${sv.ramp}</b> round${sv.ramp === 1 ? '' : 's'} (no Obscure). Survival has its own items, earned every ${SURVIVAL_STREAK} right answers in a row. Playing alone? It's an endless run for your best score.`
+    : `Take turns picking a difficulty or category. The first to <b>${data.settings.targetPoints} points</b> wins.`;
+}
 function renderTierPicker() {
   const off = offTiers();
   // counts follow the categories that are on (and the After Dark switch), so they match what the game can draw
@@ -2351,14 +2472,14 @@ function renderCatPicker() {
   const loose = top.filter(e => e.kind === 'cat').sort((x, y) => az(x.c.name, y.c.name));
 
   document.getElementById('catPicker').innerHTML = groups.map(g => {
-    const onCount = g.cats.filter(x => !off.includes(x.c.id)).length, isOpen = open.has(g.group), gq = esc(g.group).replace(/'/g, "\\'");
+    const onCount = g.cats.filter(x => !off.includes(x.c.id)).length, isOpen = open.has(g.group), gq = esc(g.group); // read back from data-g, never quoted into JS
     const subs = [...g.cats].sort((x, y) => catOrder(x.c, y.c));
     return `<div class="catGroup ${isOpen ? 'open' : ''}">
       <div class="catGroupRow">
-        <button class="groupArrow" onclick="toggleGroupOpen('${gq}')" title="${isOpen ? 'Hide' : 'Show'} its categories" aria-expanded="${isOpen}"></button>
-        <button class="catToggle groupHead ${onCount ? 'on' : ''}" style="--c:${g.color}" onclick="toggleGroup('${gq}')"
+        <button class="groupArrow" data-g="${gq}" onclick="toggleGroupOpen(this.dataset.g)" title="${isOpen ? 'Hide' : 'Show'} its categories" aria-expanded="${isOpen}"></button>
+        <button class="catToggle groupHead ${onCount ? 'on' : ''}" style="--c:${g.color}" data-g="${gq}" onclick="toggleGroup(this.dataset.g)"
           title="Turn the whole group on/off">${onCount === g.cats.length ? '✓' : onCount ? '◐' : '✕'} ${esc(g.group)} <small>${g.count}</small></button>
-        <button class="groupMeta" onclick="toggleGroupOpen('${gq}')">${onCount === g.cats.length ? `all ${g.cats.length}` : `${onCount} of ${g.cats.length}`} categories on</button>
+        <button class="groupMeta" data-g="${gq}" onclick="toggleGroupOpen(this.dataset.g)">${onCount === g.cats.length ? `all ${g.cats.length}` : `${onCount} of ${g.cats.length}`} categories on</button>
       </div>
       ${isOpen ? `<div class="catGroupSubs">${subs.map(x => chip(x.c, x.count, x.c.name)).join('')}</div>` : ''}
     </div>`;
@@ -2432,7 +2553,8 @@ function renderStats() {
     tile('🏆', 'Most wins', top && top.wins ? nameTag(top) : '—', top && top.wins ? `${top.wins} win${top.wins === 1 ? '' : 's'} in ${top.games} game${top.games === 1 ? '' : 's'}` : 'No winners yet'),
     tile('🎯', 'Sharpest', sharp ? nameTag(sharp) : '—', sharp ? `${Math.round(accOf(sharp) * 100)}% right · ${sharp.correct + sharp.wrong} answers` : 'Needs 20+ answers'),
     tile('❓', 'Questions played', shown.toLocaleString(), `${Object.keys(stats.seen).length.toLocaleString()} different questions`),
-    tile('🃏', 'Exodia', `${ex.completed} of ${ex.activated}`, ex.activated ? 'completed out of attempts' : 'Nobody has tried it yet')].join('') : '';
+    tile('🃏', 'Exodia', `${ex.completed} of ${ex.activated}`, ex.activated ? 'completed out of attempts' : 'Nobody has tried it yet'),
+    tile('🏃', 'Best Survival run', stats.survivalBest ? `${stats.survivalBest.score} right` : '—', stats.survivalBest ? `${esc(stats.survivalBest.name)} · round ${stats.survivalBest.round}` : 'Play Survival alone to set one')].join('') : '';
   document.getElementById('statSort').innerHTML = Object.entries(STAT_SORTS).map(([k, l]) =>
     `<button class="small ${k === statSort ? 'primary' : 'ghost'}" onclick="statSort='${k}';renderStats()">${l}</button>`).join('');
   document.querySelector('.statSortRow').style.display = list.length > 1 ? '' : 'none';
@@ -2536,7 +2658,7 @@ let gameRec = null; // the game in progress
 function logGameStart() {
   const s = data.settings, qs = gameQs();
   gameRec = { id: uuid(), start: new Date().toISOString(), app: APP_VERSION, bank: SEED_VERSION, players: players.length,
-    settings: { pickMode: s.pickMode, items: itemsOn() }, families: [...new Set(qs.map(famOf))].sort(), q: [], items: [] };
+    settings: { mode, pickMode: s.pickMode, items: itemsOn(), ...(survival() ? { lives: startLives(), ramp: s.survival.ramp } : {}) }, families: [...new Set(qs.map(famOf))].sort(), q: [], items: [] };
 }
 // one line per question answered: id, t tier, c category, k how it was picked (tier / cat / any / lock / gamble), ok right?
 function logAnswer(p, correct) {
@@ -2555,7 +2677,7 @@ function logGameEnd(how) {
 // Flags
 const FLAG_REASONS = { wrong: '❌ Wrong answer', confusing: '🤔 Confusing', easy: '😴 Too easy', hard: '🧗 Too hard', outdated: '📅 Outdated', other: '💬 Other' };
 function addFlag(q, reason, note, source) {
-  if (!q || !FLAG_REASONS[reason]) return;
+  if (!q || !Object.hasOwn(FLAG_REASONS, reason)) return; // hasOwn: 'toString' etc. aren't reasons
   const c = catOf(q.categoryId) || NO_CAT, t = tierOf(q.tierId);
   qlog.flags.push({ id: uuid(), created_at: new Date().toISOString(), question_id: String(q.id).slice(0, 80), reason, note: String(note || '').trim().slice(0, 300) || null,
     question: String(q.text).slice(0, 1000), answer: String(q.answer).slice(0, 400), category: catLabel(c).slice(0, 150), tier: (t?.name || '').slice(0, 60),
@@ -2573,8 +2695,12 @@ async function sendFlags() {
         const { sent, ...row } = f;
         const r = await fetch(`${NET_CONFIG.url}/rest/v1/${table}`, { method: 'POST',
           headers: { apikey: NET_CONFIG.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
-        if (r.ok || r.status === 409) { f.sent = true; saveLog(); } // 409: it already arrived on an earlier try
-        else break;
+        if (r.ok || r.status === 409) { f.sent = true; saveLog(); continue; } // 409: it already arrived on an earlier try
+        // The server refused this row for good (a 4xx that isn't our spam limit): drop it so it can't block the rest.
+        // The spam limit (P0001), 429 and server errors are worth retrying later.
+        const why = r.status >= 400 && r.status < 500 && r.status !== 429 ? (await r.json().catch(() => ({}))).code : 'retry';
+        if (why === 'P0001' || why === 'retry') break;
+        f.sent = true; f.rejected = r.status; saveLog();
       }
   } catch (e) {} finally { sendFlags.busy = false; }
 }
@@ -2595,6 +2721,7 @@ function feedbackForm(source, draft = {}) {
   setTimeout(() => document.getElementById('fbMsg')?.focus(), 50);
 }
 function sendFeedback(source, { kind, message }) {
+  if (!Object.hasOwn(FEEDBACK_KINDS, kind)) kind = 'other';
   message = String(message || '').trim();
   if (message.length < 3) { toast('Type a message first'); return feedbackForm(source, { kind, message }); }
   qlog.feedback.push({ id: uuid(), created_at: new Date().toISOString(), kind, message: message.slice(0, 1000), source, app_version: APP_VERSION, sent: false });
@@ -2629,7 +2756,7 @@ function flagLastQuestion() {
 const phoneFlagged = new Set();
 function phoneFlagIn(m) {
   const q = data.questions.find(x => x.id === m.qid), key = `${m.pid}|${m.qid}`;
-  if (!q || !FLAG_REASONS[m.reason] || phoneFlagged.has(key)) return;
+  if (!q || !Object.hasOwn(FLAG_REASONS, m.reason) || phoneFlagged.has(key)) return;
   phoneFlagged.add(key); addFlag(q, m.reason, typeof m.note === 'string' ? m.note : '', 'phone'); toast('🚩 A player flagged a question');
 }
 
@@ -2720,13 +2847,13 @@ function renderSetup() {
     || '<span class="muted">Everyone from your recent list is already playing.</span>';
   document.getElementById('lastLineupBtn').style.display = roster.lastGame.some(n => !isPlaying(n)) ? '' : 'none';
   document.getElementById('clearPlayersBtn').style.display = players.length ? '' : 'none';
-  renderCatPicker(); renderChoicePicker();
+  renderCatPicker(); renderChoicePicker(); renderModePicker();
   assignColors(players);
   document.getElementById('playerChips').innerHTML = players.map((p, i) =>
     `<span class="chip" style="box-shadow: inset 4px 0 0 ${p.color}"><button class="colorBtn" style="background:${p.color}" onclick="pickColor(${i})" title="Change ${esc(p.name)}'s color"></button>${p.pid ? (p.offline ? '<span class="phoneTag" title="Their phone lost connection">📵</span>' : '<span class="phoneTag" title="Playing on their phone">📱</span>') : ''}${esc(p.name)} <b onclick="removePlayer(${i})" title="Remove">✕</b></span>`).join('');
   const full = players.length >= MAX_PLAYERS;
   document.getElementById('setupInfo').textContent = players.length
-    ? `${players.length} of ${MAX_PLAYERS} players${full ? ' (full)' : ''}. First to ${data.settings.targetPoints} points wins.`
+    ? `${players.length} of ${MAX_PLAYERS} players${full ? ' (full)' : ''}. ${gameModeChoice() === 'survival' ? (players.length === 1 ? 'Survival: an endless run for your best score.' : `Survival: ${data.settings.survival.lives} lives each, last one standing wins.`) : `First to ${data.settings.targetPoints} points wins.`}`
     : room ? 'Waiting for players to join on their phones.' : `Add 1 to ${MAX_PLAYERS} players to begin.`;
   document.getElementById('playerName').disabled = full;
   document.getElementById('playerName').placeholder = full ? `Game is full (${MAX_PLAYERS} players)` : 'Player name (up to 16 characters)';
@@ -2910,10 +3037,9 @@ function onHostMsg(m) {
   if (typeof m.pid !== 'string') return;
   room.in = (room.in || Promise.resolve()).then(async () => {
     const p = players.find(o => o.pid === m.pid), key = p?.pub || m.pub;
-    if (key) {
-      if (!(await verifyMsg(m, key))) return;                  // forged, or signed with someone else's key
-      if (!(Number(m.n) > (p?.lastN || 0))) return;            // an old message sent again
-    } else if (p?.pub) return;                                 // (unreachable: a pinned player must sign)
+    if (!key) return;                                          // unsigned: a signed type always carries a key (pinned, or sent on first contact)
+    if (!(await verifyMsg(m, key))) return;                    // forged, or signed with someone else's key
+    if (!(Number(m.n) > (p?.lastN || 0))) return;              // an old message sent again
     onHostMsgChecked(m);
     const q = players.find(o => o.pid === m.pid);              // pin the key on the player's first signed message
     if (q && key) { q.pub ??= key; q.lastN = Math.max(q.lastN || 0, Number(m.n) || 0); }
@@ -3025,7 +3151,7 @@ function phoneSend(t, extra) {
   if (!PHONE_SIGNED.has(t)) return ch.send(m);
   phoneSend.n = Math.max(Date.now(), (phoneSend.n || 0) + 1); m.n = phoneSend.n; // always increasing, even across reloads
   P.out = (P.out || Promise.resolve()).then(async () => {
-    if (t === 'join') m.pub = (await keyPair(PHONE_KEY)).pub;
+    if (t === 'join' || t === 'flag') m.pub = (await keyPair(PHONE_KEY)).pub; // flag: watchers never join
     if (phone === P && P.ch) P.ch.send(await signMsg(m, PHONE_KEY));
   }).catch(() => {});
 }
@@ -3055,7 +3181,7 @@ const word = v => String(v ?? '').replace(/[^\w\s-]/g, '').slice(0, 200);
 function cleanIncoming(m) {
   m = { ...m };
   for (const k of ['color', 'catColor', 'tierColor']) if (k in m) m[k] = safeCss(m[k]);
-  for (const k of ['round', 'win', 'lose', 'autoNext', 'bagMax', 'v', 'right', 'max']) if (k in m && m[k] != null) m[k] = num(m[k]);
+  for (const k of ['round', 'win', 'lose', 'autoNext', 'bagMax', 'v', 'right', 'max', 'maxLives']) if (k in m && m[k] != null) m[k] = num(m[k]);
   if ('picked' in m && m.picked != null) m.picked = num(m.picked);
   if (m.timer) m.timer = { left: num(m.timer.left), low: !!m.timer.low };
   const btns = a => Array.isArray(a) ? a.slice(0, 60).map(b => ({ label: String(b?.label ?? ''), sub: String(b?.sub ?? ''), color: safeCss(b?.color), fg: safeCss(b?.fg),
@@ -3063,13 +3189,13 @@ function cleanIncoming(m) {
   for (const k of ['buttons', 'items', 'extra']) if (k in m) m[k] = btns(m[k]);
   const okKey = k => typeof k === 'string' && /^\w{1,30}$/.test(k);
   if (Array.isArray(m.scores)) m.scores = m.scores.slice(0, 20).map(o => ({ name: String(o?.name ?? ''), color: safeCss(o?.color), score: num(o?.score), turn: !!o?.turn,
-    angel: !!o?.angel, pid: typeof o?.pid === 'string' ? o.pid : null, items: Array.isArray(o?.items) ? o.items.filter(okKey) : null, locked: num(o?.locked) }));
+    angel: !!o?.angel, pid: typeof o?.pid === 'string' ? o.pid : null, items: Array.isArray(o?.items) ? o.items.filter(okKey) : null, locked: num(o?.locked), lives: o?.lives == null ? null : num(o.lives), out: num(o?.out) }));
   if (Array.isArray(m.players)) m.players = m.players.slice(0, 20).map(o => ({ name: String(o?.name ?? ''), color: safeCss(o?.color), phone: !!o?.phone }));
   if (m.itemInfo && typeof m.itemInfo === 'object') m.itemInfo = Object.fromEntries(Object.entries(m.itemInfo).filter(([k]) => okKey(k)).slice(0, 40)
     .map(([k, it]) => [k, { icon: String(it?.icon ?? ''), name: String(it?.name ?? ''), desc: String(it?.desc ?? ''), r: num(it?.r), passive: !!it?.passive }]));
   if (Array.isArray(m.history)) m.history = m.history.slice(0, 40).map(h => [num(h?.[0]), String(h?.[1] ?? '')]);
   if ('choices' in m) m.choices = Array.isArray(m.choices) ? m.choices.slice(0, 8).map(String) : null;
-  for (const k of ['name', 'q', 'answer', 'cat', 'tier', 'title', 'body', 'icon', 'ownerName', 'owner', 'why', 'winner', 'qid', 'itemRule', 'head']) if (k in m && m[k] != null) m[k] = String(m[k]);
+  for (const k of ['name', 'q', 'answer', 'cat', 'tier', 'title', 'body', 'icon', 'ownerName', 'owner', 'why', 'winner', 'qid', 'itemRule', 'head', 'mode']) if (k in m && m[k] != null) m[k] = String(m[k]);
   return m;
 }
 function onPhoneMsg(raw) {
@@ -3207,12 +3333,13 @@ function turnView() {
   const p = players[turn];
   // bags go to every phone so players can read their items while they wait (items show on the TV scoreboard anyway);
   // each bag is just item keys, with one shared lookup of the items in play so the message stays small
-  const inPlay = itemsOn() ? [...new Set(players.flatMap(o => o.items))] : [];
+  const inPlay = bagOn() ? [...new Set(players.flatMap(o => o.items))] : [];
   const view = { t: 'turn', pid: p?.pid || null, name: p?.name, color: p?.color, round, bagMax: maxItems(),
     history: feedLog.slice(0, 30).map(e => [e.round, e.text ??= plainText(e.html)]), // 📜 plain text only, newest first
-    itemInfo: Object.fromEntries(inPlay.map(k => [k, { icon: ITEMS[k].icon, name: ITEMS[k].name, desc: itemDesc(k), r: itemRarity(k), passive: !!ITEMS[k].passive }])),
+    itemInfo: Object.fromEntries(inPlay.map(k => [k, { icon: itemDef(k).icon, name: itemDef(k).name, desc: itemDesc(k), r: itemRarity(k), passive: !!itemDef(k).passive }])),
     scores: standings().map(o => ({ name: o.name, color: o.color, score: o.score, turn: o === p, angel: o.angel > 0, pid: o.pid || null, // board order
-      items: itemsOn() ? [...o.items] : null, locked: angelLocked(o) ? o.angel : 0 })) };
+      items: bagOn() ? [...o.items] : null, locked: angelLocked(o) ? o.angel : 0, lives: survival() ? o.lives : null, out: o.out || 0 })),
+    mode, maxLives: survival() ? startLives() : null };
   const m = document.querySelector('#modal .modalBox');
   if (m) {
     const body = m.cloneNode(true); body.querySelectorAll('h2, .actions, .bigIcon, button, input').forEach(e => e.remove());
@@ -3296,9 +3423,9 @@ function phoneFlag(reason) {
 function phoneTurnHtml(T) {
   const mine = (T.kind === 'modal' && T.owner !== undefined ? T.owner === myPid() : T.pid === myPid()) && phone.state !== 'watching', me = T.scores.find(o => o.name.toLowerCase() === (phone.name || '').toLowerCase());
   const bar = phone.state === 'watching' ? `<div class="pcBar"><span style="font-weight:800">👀 Watching</span><span>Round ${T.round}</span></div>`
-    : `<div class="pcBar"><span style="color:${phone.color || 'var(--accent)'};font-weight:800">${esc(phone.name)}</span><span>${me ? `${me.score} pts` : ''} · Round ${T.round}</span></div>`;
+    : `<div class="pcBar"><span style="color:${phone.color || 'var(--accent)'};font-weight:800">${esc(phone.name)}</span><span>${me ? (T.mode === 'survival' ? (me.out ? '💀 Out' : `❤️ ${me.lives}`) : `${me.score} pts`) : ''} · Round ${T.round}</span></div>`;
   const scores = `<div class="pcScores">${T.scores.map(o => // already in the TV scoreboard's order (ties keep their places)
-    `<div class="${o.turn ? 'cur' : ''} ${o.angel ? 'angel' : ''}"><span style="color:${o.color}">${o.angel ? '😇 ' : ''}${esc(o.name)}</span><b>${o.score}</b></div>`).join('')}</div>`;
+    `<div class="${o.turn ? 'cur' : ''} ${o.angel ? 'angel' : ''} ${o.out ? 'out' : ''}"><span style="color:${o.color}">${o.angel ? '😇 ' : ''}${esc(o.name)}</span><b>${T.mode === 'survival' ? (o.out ? '💀' : `❤️ ${o.lives}`) : o.score}</b></div>`).join('')}</div>`;
   const pills = T.cat ? `<div class="joinList"><span class="pill" style="background:${T.catColor}">${esc(T.cat)}</span><span class="pill" style="background:${T.tierColor}">${esc(T.tier)}</span></div>` : '';
   const btn = (b, id, extra = '') => `<button class="${extra}" style="${b.color ? `background:${b.color};color:${b.fg}` : ''}" ${b.disabled ? 'disabled' : ''} onclick="phoneTap('${id}')">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`;
   const choicesHtml = (clickable) => T.choices ? `<div class="pcList">${T.choices.map((c, i) => {
@@ -3318,7 +3445,7 @@ function phoneTurnHtml(T) {
     ${T.items.length ? `<div class="pcItems"><p class="muted" style="margin:0 0 8px">🎒 Your items · ${esc(T.itemRule)}</p><div class="pcList">${T.items.map((b, i) => btn({ ...b, color: '' }, 'i' + i)).join('')}</div></div>` : ''}`;
   if (T.kind === 'intro') return `${bar}<div class="pcHead">Get ready…</div>${pills}<p class="muted">Your question is coming up on the TV.</p>`;
   const timerHtml = T.timer ? `<div class="pcTimer ${T.timer.low ? 'low' : ''}">⏱️ ${T.timer.left}s</div>` : '';
-  const result = T.revealed ? (T.picked != null && !T.timesUp ? `<div class="pcResult">${T.picked === T.right ? `🎉 Correct! +${T.win}` : `❌ Not quite${T.lose ? ` −${T.lose}` : ''}`}</div>${T.picked !== T.right ? `<p>Answer: <b>${esc(T.answer)}</b></p>` : ''}`
+  const result = T.revealed ? (T.picked != null && !T.timesUp ? `<div class="pcResult">${T.picked === T.right ? `🎉 Correct!${T.mode === 'survival' ? '' : ` +${T.win}`}` : `❌ Not quite${T.mode === 'survival' ? '' : T.lose ? ` −${T.lose}` : ''}`}</div>${T.picked !== T.right ? `<p>Answer: <b>${esc(T.answer)}</b></p>` : ''}`
       : `${T.timesUp ? '<div class="pcResult">⏰ Time\'s up!</div>' : ''}<p>Answer: <b>${esc(T.answer)}</b></p><p class="muted">The host will mark it on the TV.</p>`) : '';
   return `${bar}${pills}${timerHtml}<div class="pcQ">${esc(T.q)}</div>
     ${T.choices ? choicesHtml(!T.revealed) : (T.revealed ? '' : '<p class="muted">Say your answer out loud! The host will mark it.</p>')}
@@ -3350,13 +3477,97 @@ const ITEMS = {
   blueshell:  { icon: '🐢', name: 'Blue Shell',    target: false, hot: false, cold: true,  desc: 'Hits whoever is in 1st place (even you) for 10% of the winning score. Ties for 1st are all hit. Only players in the bottom quarter can get one.' },
   angel:      { icon: '😇', name: 'Angel',         target: false, hot: true,  cold: true,  desc: "For your next 2 turns, items other players use on you have no effect — but you can't use items yourself." },
   shield:     { icon: '🛡️', name: 'Shield',        target: false, hot: true,  cold: true,  desc: 'Automatically blocks the next item used against you.', passive: true },
+  // v5 items
+  fifty:      { icon: '🔍', name: '50/50',         target: false, hot: true,  cold: true,  desc: 'Use before picking: half the wrong answers are removed from your next question.', needsChoices: true },
+  doover:     { icon: '↩️', name: 'Do-over',       target: false, hot: true,  cold: true,  desc: 'Use before picking: if you get your next question wrong, you get a fresh question of the same difficulty instead.' },
+  piggy:      { icon: '🐷', name: 'Piggy Bank',    target: false, hot: true,  cold: false, desc: "For your next 3 turns, your points can't be stolen (Pickpocket, Heist), taxed or swapped." },
+  magnet:     { icon: '🧲', name: 'Magnet',        target: true,  hot: false, cold: true,  desc: "Steal a random item from another player's bag." },
+  silence:    { icon: '🔕', name: 'Silence',       target: true,  hot: true,  cold: true,  desc: "Pick a player: they can't use items on their next turn." },
 };
 // Item rarity tiers: when an item is earned, a tier is chosen by its weight, then an item within it
 const RARITIES = { 1: { name: 'Common', stars: '⭐', color: '#9aa4c4' }, 2: { name: 'Rare', stars: '⭐⭐', color: '#4da3ff' }, 3: { name: 'Legendary', stars: '⭐⭐⭐', color: '#ffcc33' } };
 const DEFAULT_RARITY = { pickpocket: 1, skip: 1, shield: 1, double: 1, timecrunch: 1, phone: 1, bet: 1, dodge: 1, beginner: 1, angel: 2,
-  heist: 2, hardlock: 2, catlock: 2, triple: 2, storm: 2, tax: 2, catchup: 2, blueshell: 3, exodia: 3, nuke: 3, swap: 3 };
-const itemRarity = k => data.settings.items.rarity?.[k] ?? DEFAULT_RARITY[k] ?? 1;
-const LOCK_TURNS = 2, BEGINNER_TURNS = 5, EXODIA_PIECES = 5, ANGEL_TURNS = 2; // minimum; Exodia grows to one piece per tier if there are more tiers than this
+  heist: 2, hardlock: 2, catlock: 2, triple: 2, storm: 2, tax: 2, catchup: 2, blueshell: 3, exodia: 3, nuke: 3, swap: 3,
+  fifty: 1, silence: 1, doover: 2, piggy: 2, magnet: 2 };
+const itemRarity = k => SURVIVAL_ITEMS[k]?.r ?? data.settings.items.rarity?.[k] ?? DEFAULT_RARITY[k] ?? 1;
+// ❤️ Survival has its own small item set (the normal items are all about points). Earned every SURVIVAL_STREAK right
+// answers in a row; the bag holds SURVIVAL_BAG. r = rarity (1 Common, 2 Rare): Commons come up twice as often.
+const SURVIVAL_ITEMS = {
+  life:       { icon: '❤️', name: 'Extra Life', r: 2, target: false, desc: 'Get a life back (up to your starting lives).' },
+  sshield:    { icon: '🛡️', name: 'Shield',     r: 1, target: false, passive: true, desc: "Your next wrong answer doesn't cost a life. Works on its own." },
+  heartbreak: { icon: '💔', name: 'Heartbreak', r: 2, target: true,  desc: "Pick a player: they lose a life. It can't take their last one." },
+  stepdown:   { icon: '⬇️', name: 'Step Down',  r: 1, target: false, desc: 'Your next question is one difficulty easier.' },
+};
+const SURVIVAL_STREAK = 3, SURVIVAL_BAG = 3;
+const itemDef = k => ITEMS[k] || SURVIVAL_ITEMS[k];
+const startLives = () => Math.max(1, Math.min(10, data.settings.survival?.lives || 5));
+const alivePlayers = () => players.filter(p => !p.out);
+// The difficulty ladder: the tiers in play minus Obscure, easiest first. It climbs one step every `ramp` rounds and
+// stays on the last step. Step Down drops that player's next question one step.
+function survivalLadder() { return rankedTiers().filter(t => !/obscure/i.test(t.name)); }
+const survivalStep = () => Math.floor((round - 1) / Math.max(1, data.settings.survival?.ramp || 3));
+function survivalTier(p) {
+  const l = survivalLadder(), i = Math.min(survivalStep(), l.length - 1) - (p?.stepDown ? 1 : 0);
+  return l[Math.max(0, i)];
+}
+// "Medium questions · Hard from round 7" (or "· the hardest from here on")
+function survivalRampText() {
+  const l = survivalLadder(), step = Math.min(survivalStep(), l.length - 1), ramp = Math.max(1, data.settings.survival.ramp);
+  return step + 1 < l.length ? `${esc(l[step].name)} questions · ${esc(l[step + 1].name)} from round ${(step + 1) * ramp + 1}` : `${esc(l[step].name)} questions from here on`;
+}
+function survivalItem(p) {
+  const pool = Object.keys(SURVIVAL_ITEMS).filter(k => k !== 'heartbreak' || players.length > 1);
+  const w = pool.map(k => SURVIVAL_ITEMS[k].r === 1 ? 2 : 1), total = w.reduce((a, b) => a + b, 0);
+  let y = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) { y -= w[i]; if (y <= 0) return pool[i]; }
+  return pool.at(-1);
+}
+// A Survival answer: right = +1 to the run's count; wrong = −1 ❤️ (unless a Shield takes it). A player on 0 stays
+// in until the round ends (see survivalRoundEnd), so everyone gets their turn in the round.
+function survivalAnswer(p, correct) {
+  const who = `<b style="color:${pcText(p)}">${esc(p.name)}</b>`;
+  p.stepDown = false;
+  if (correct) { p.score++; sfx('right'); return ''; }
+  sfx('wrong');
+  const si = p.items.indexOf('sshield');
+  if (si >= 0) { p.items.splice(si, 1); itemStat('sshield').used++; gameRec?.items.push('sshield'); return `<p>🛡️ ${who}'s Shield saved a life!</p>`; }
+  p.lives = Math.max(0, p.lives - 1);
+  return p.lives ? `<p>💔 ${who} loses a life (${p.lives} ❤️ left).</p>`
+    : `<p>💀 ${who} is out of lives!${players.length > 1 ? " They're out at the end of the round, unless everyone left runs out too." : ''}</p>`;
+}
+// End of a round: players on 0 lives are out. If that would leave nobody, they all stay in with 1 ❤️ instead.
+let survivalNotes = [];
+function survivalRoundEnd() {
+  const down = players.filter(p => !p.out && p.lives <= 0);
+  if (!down.length) return;
+  if (down.length === alivePlayers().length) {
+    down.forEach(p => p.lives = 1);
+    survivalNotes.push(`😅 Everyone left ran out of lives in the same round, so nobody's out: ${down.map(p => esc(p.name)).join(', ')} stay in with 1 ❤️.`);
+  } else down.forEach(p => { p.out = round - 1; survivalNotes.push(`💀 <b style="color:${pcText(p)}">${esc(p.name)}</b> is out (round ${round - 1}).`); });
+}
+function useSurvivalItem(idx) {
+  const p = players[turn], key = p.items[idx], who = esc(p.name);
+  if (key === 'life') {
+    if (p.lives >= startLives()) return toast(`${p.name} already has all ${startLives()} lives`);
+    p.lives++; return finishItem(p, idx, `<div class="bigIcon">❤️</div><h2>Extra Life!</h2><p>${who} is back up to <b>${p.lives}</b> ❤️.</p>`);
+  }
+  if (key === 'stepdown') {
+    if (p.stepDown) return toast('Already stepped down for this question');
+    const l = survivalLadder(); if (l.indexOf(survivalTier(p)) <= 0) return toast(`Already on the easiest questions (${l[0]?.name})`);
+    p.stepDown = true; return finishItem(p, idx, `<div class="bigIcon">⬇️</div><h2>Step Down</h2><p>${who}'s next question is one step easier: <b>${esc(survivalTier(p).name)}</b>.</p>`);
+  }
+  if (key === 'heartbreak') {
+    const others = players.filter(o => o !== p && !o.out && o.lives > 0);
+    if (!others.some(o => o.lives > 1)) return toast("Nobody has a life to spare right now");
+    const pickHb = () => modal(`<div class="bigIcon">💔</div><h2>Heartbreak</h2><p>Who loses a life? (It can't take anyone's last life.)</p>`,
+      [...others.map(v => ({ label: `${esc(v.name)} <small>(${v.lives} ❤️)</small>`, cls: v.lives > 1 ? '' : 'angelPick', fn: () => {
+        if (v.lives <= 1) return modal(`<div class="bigIcon">❤️</div><h2>${esc(v.name)} is on their last life</h2><p>Heartbreak can't take someone's last life. Choose someone else.</p>`, [{ label: 'Pick someone else', cls: 'primary', fn: pickHb }]);
+        v.lives--; finishItem(p, idx, `<div class="bigIcon">💔</div><h2>Heartbreak!</h2><p>${who} broke <b>${esc(v.name)}</b>'s heart: ${v.lives} ❤️ left.</p>`, 'hit');
+      } })), { label: 'Cancel', cls: 'ghost' }]);
+    return pickHb();
+  }
+}
+const LOCK_TURNS = 2, BEGINNER_TURNS = 5, EXODIA_PIECES = 5, ANGEL_TURNS = 2, PIGGY_TURNS = 3, PIGGY_GUARDS = ['pickpocket', 'heist', 'tax', 'swap']; // minimum; Exodia grows to one piece per tier if there are more tiers than this
 const NO_PRIZE = ['exodia', 'nuke', 'swap', 'blueshell']; // the Legendaries: not question prizes by default
 const defaultItemSettings = () => ({
   enabled: true, streaks: [3, 5, 7], coldStreaks: [2, 3, 4, 5], // hot = right in a row; cold = wrong in a row (shorter, for comebacks)
@@ -3380,6 +3591,7 @@ function randomItem(kind, rarity = null, forP = null) { // forP: who gets it (Bl
   const pool = Object.keys(ITEMS).filter(k => data.settings.items.pools[k]?.[kind] && (!ITEMS[k].needsTimer || data.settings.timer.enabled)
     && (multiTier || !['hardlock', 'beginner'].includes(k))
     && (players.length > 2 || k !== 'phone') // with 2 players the only friend is your opponent
+    && (!ITEMS[k].needsChoices || choiceCount() > 0) // 50/50 needs answer choices to remove
     && (k !== 'blueshell' || !forP || blueShellEligible(forP)));
   if (!pool.length) return null;
   // Each item's chance = its rarity's weight shared among ALL items of that rarity (so 65 / 30 / 5 means each Common
@@ -3433,7 +3645,7 @@ function itemDesc(k) {
   if (k === 'blueshell') return `Hits whoever is in 1st place (even you) for ${blueShellHit()} points, 10% of the winning score. Ties for 1st are all hit. Only players in the bottom quarter can get one.`;
   return k === 'exodia'
     ? `Pick ${EXODIA_FAMS} families, then get your next ${exodiaSequence().length} questions from them right (${exodiaPath()}) to win instantly. One wrong answer and you lose half your points.`
-    : ITEMS[k].desc;
+    : itemDef(k).desc;
 }
 // The easiest tier that actually has questions
 function easiestTierId() { return rankedTiers()[0]?.id; }
@@ -3535,6 +3747,18 @@ function howToHTML() {
     extras.push(row('🎒', 'Using items', `Use <b>one item per turn</b>, before you pick a question. Your bag holds ${maxItems()}. Some items help you; others steal points or lock another player.`));
   }
   extras.push(row('👆', 'Not sure what something means?', `Tap any ${itemsOn() ? 'item, ' : ''}effect, streak or answer marker on the scoreboard to see what it does.`));
+  if (gameModeChoice() === 'survival' || (survival() && document.getElementById('game').classList.contains('active'))) {
+    const sv = st.survival, ladder = survivalLadder().map(t => `<span class="pill" style="background:${t.color}">${esc(t.name)}</span>`).join(' → ');
+    const sr = [
+      row('❤️', 'Lives', `Everyone starts with <b>${sv.lives}</b> ❤️. A wrong answer (or running out of time) costs one.`),
+      row('📈', 'Harder and harder', `The game picks your difficulty: ${ladder}, one step every <b>${sv.ramp}</b> round${sv.ramp === 1 ? '' : 's'}.`),
+      row('💀', 'Knocked out', "Lose your last life and you're out at the end of the round. If everyone left runs out in the same round, nobody's out: you all stay in with 1 ❤️."),
+      row('🏆', 'Win', 'The last player standing wins. Playing alone? Keep going as long as you can and beat your best run.'),
+      row('🎁', 'Survival items', `Every <b>${SURVIVAL_STREAK}</b> right answers in a row earns one. Your bag holds ${SURVIVAL_BAG}: ${Object.values(SURVIVAL_ITEMS).map(i => `${i.icon} <b>${i.name}</b>`).join(', ')}.`),
+    ];
+    return `<div class="howTo"><h2 style="margin-top:0">❤️ How to play Survival</h2><div class="howSection">${sr.join('')}</div>
+      <div class="howHead">Answering</div><div class="howSection">${basics[1]}</div></div>`;
+  }
   return `<div class="howTo"><h2 style="margin-top:0">🥔 How to play</h2>
     <div class="howSection">${basics.join('')}</div>
     <div class="howHead">Extras</div><div class="howSection">${extras.join('')}</div></div>`;
@@ -3599,6 +3823,8 @@ function ask(msg, { title = 'Are you sure?', icon = '❓', ok = 'Yes', cancel = 
 
 // ---------- Game ----------
 let turn = 0, round = 1, used = new Set(), current = null, revealed = false, itemUsedThisTurn = false;
+let mode = 'points'; // this game's mode: 'points' or 'survival' (set when it starts)
+const survival = () => mode === 'survival';
 let bets = [];
 let pickGroup = null; // category group opened on the pick screen (category mode) // Side Bets waiting to pay out: { from: player, on: player }
 function startGame() {
@@ -3606,9 +3832,11 @@ function startGame() {
   if (players.length > MAX_PLAYERS) players.length = MAX_PLAYERS;
   if (!data.questions.length) return notice('Add some questions first in Edit Questions.', { title: 'No questions yet', icon: '📝' });
   if (!gameQs().length) return notice('Turn at least one category and one difficulty back on.', { title: 'No questions in play', icon: '🥔' });
+  mode = gameModeChoice();
+  if (survival() && !survivalLadder().length) return notice('Survival uses Easy, Medium and Hard questions. Turn at least one of them on.', { title: 'No questions in play', icon: '❤️' });
   rememberPlayers(); turnPrizes = {}; assignColors(players);
   // games played are counted when a game finishes with a winner (quitting with End game doesn't count)
-  players.forEach(p => Object.assign(p, { score: 0, items: [], history: [], streak: { kind: null, count: 0 }, skip: 0, hardLock: 0, catLock: null, boost: null, halfTime: false, halfGain: false, beginner: 0, angel: 0, angelFresh: false, helper: null, tax: null, dodge: false, exodia: null, turnsPlayed: 0, lastGamble: -Infinity, gambleLocked: false }));
+  players.forEach(p => Object.assign(p, { score: 0, items: [], history: [], streak: { kind: null, count: 0 }, skip: 0, hardLock: 0, catLock: null, boost: null, halfTime: false, halfGain: false, beginner: 0, angel: 0, angelFresh: false, helper: null, tax: null, dodge: false, exodia: null, turnsPlayed: 0, lastGamble: -Infinity, gambleLocked: false, lives: startLives(), out: 0, stepDown: false, fifty: false, doover: false, piggy: 0, silenced: false }));
   bets = []; itemsThisGame = {}; lastPlaceRound = 0; catsThisGame = {}; famsThisGame = {}; feedLog = []; lastPlaceNotes = []; boardOrder = [];
   document.getElementById('itemCards').innerHTML = ''; setTimeout(renderFeed);
   // Random turn order each game (Fisher–Yates shuffle)
@@ -3660,6 +3888,12 @@ function effectList(p) {
   if (p.helper) add('buff', '📞', `Phone a Friend: ${p.helper.name} answers for them this turn`);
   if (p.angel) add('buff', `😇${p.angel}`, `Angel: items used on them have no effect, and they can't use items · ${p.angel} turn${p.angel === 1 ? '' : 's'} left`);
   if (p.dodge) add('buff', '🍖', 'Meat Shield ready this turn');
+  if (p.fifty) add('buff', '🔍', '50/50: half the wrong answers are removed from their next question');
+  if (p.doover) add('buff', '↩️', 'Do-over: a wrong answer on their next question gets a fresh question instead');
+  if (p.piggy) add('buff', `🐷${p.piggy}`, `Piggy Bank: points can't be stolen, taxed or swapped · ${p.piggy} turn${p.piggy === 1 ? '' : 's'} left`);
+  if (p.silenced) add('debuff', '🔕', "Silence: can't use items on their next turn");
+  if (p.stepDown) add('buff', '⬇️', 'Step Down: their next question is one difficulty easier');
+  if (survival() && !p.out && p.lives <= 0) add('debuff', '💀', 'Out of lives: out at the end of the round, unless everyone left runs out too');
   if (p.exodia) add('info', `🃏${p.exodia.pieces}/${p.exodia.path.length}`, `Exodia: ${p.exodia.pieces} of ${p.exodia.path.length} pieces${exodiaFamNames(p).length ? ' · ' + exodiaFamNames(p).join(' / ') : ''}`);
   bets.filter(x => x.from === p).forEach(x => add('info', '🤝', `Side Bet on ${x.on.name}${x.against ? ` against ${x.against.name}` : ''}`));
   if (data.settings.gamble && (gambleNeedsRight(p) || gambleWait(p))) add('info', gambleNeedsRight(p) ? '🎰🔒' : `🎰${gambleWait(p)}`,
@@ -3677,7 +3911,10 @@ function boardEffects(p) {
 }
 // Streak tracker: the last 5 answers as ✓ / ✗ dots, and a meter filling toward the next streak that gives an item
 const streakList = kind => kind === 'cold' ? data.settings.items.coldStreaks : data.settings.items.streaks;
-function nextStreakGoal(p) { return itemsOn() && p.streak.kind ? streakList(p.streak.kind).find(n => n > p.streak.count) ?? null : null; }
+function nextStreakGoal(p) {
+  if (survival()) return p.streak.kind === 'hot' ? (Math.floor(p.streak.count / SURVIVAL_STREAK) + 1) * SURVIVAL_STREAK : null;
+  return itemsOn() && p.streak.kind ? streakList(p.streak.kind).find(n => n > p.streak.count) ?? null : null;
+}
 // Scoreboard row = 2 fixed lines: [dot · name · NOW … streak label · score] and [last 5 answers · effects … items]
 function histDots(p) {
   const h = (p.history || []).slice(-5), dots = [...Array(5 - h.length).fill(null), ...h];
@@ -3692,11 +3929,12 @@ function streakLabel(p) {
   return `<span class="streakLbl ${k}" title="${n} ${k === 'hot' ? 'right' : 'wrong'} in a row${goal ? ` — an item at ${goal}` : ''}">${icon} ${n}${goal ? `/${goal}` : ''}</span>`;
 }
 // Items live in a bag with a fixed number of slots (Settings › Items, 5 by default), so every row is the same size
-const maxItems = () => Math.max(1, data.settings.items.maxHeld || 6);
+const maxItems = () => survival() ? SURVIVAL_BAG : Math.max(1, data.settings.items.maxHeld || 6);
+const bagOn = () => survival() || itemsOn(); // Survival always has its own items
 function boardBag(p) {
   const n = maxItems(), slots = Array.from({ length: n }, (_, i) => p.items[i]);
   return `<span class="bag" title="Items (${p.items.length} of ${n})">${slots.map(k => k
-    ? `<span class="slot full" title="${esc(ITEMS[k].name)}: ${esc(itemDesc(k))}">${ITEMS[k].icon}</span>` : '<span class="slot"></span>').join('')}</span>`;
+    ? `<span class="slot full" title="${esc(itemDef(k).name)}: ${esc(itemDesc(k))}">${itemDef(k).icon}</span>` : '<span class="slot"></span>').join('')}</span>`;
 }
 // Bag full: after the turn's messages, a player holding more than the limit picks which item to drop (the new one included)
 function resolveOverflow() {
@@ -3704,7 +3942,7 @@ function resolveOverflow() {
   if (!p) return;
   sfx('block');
   const card = (k, i, isNew) => `<button class="pickCard ${isNew ? 'isNew' : ''}" onclick="dropItem(${players.indexOf(p)}, ${i})">
-      <span class="pcIcon">${ITEMS[k].icon}</span><span class="pcBody"><b>${ITEMS[k].name}</b> ${rarityTag(k)}<small>${esc(itemDesc(k))}</small></span>
+      <span class="pcIcon">${itemDef(k).icon}</span><span class="pcBody"><b>${itemDef(k).name}</b> ${rarityTag(k)}<small>${esc(itemDesc(k))}</small></span>
       <span class="pcDrop">Drop</span></button>`;
   const max = maxItems(), newOnes = p.items.slice(max);
   modal(`<div class="bagFull"><h2 style="margin-top:0">🎒 <span style="color:${pcText(p)}">${esc(p.name)}</span>'s bag is full</h2>
@@ -3716,7 +3954,7 @@ function resolveOverflow() {
 function dropItem(pi, i) {
   const p = players[pi], k = p?.items[i]; if (!k) return;
   p.items.splice(i, 1); itemStat(k).unused++; saveStats();
-  logEvent(`🗑️ <b style="color:${pcText(p)}">${esc(p.name)}</b> dropped <b>${ITEMS[k].name}</b> (bag full)`);
+  logEvent(`🗑️ <b style="color:${pcText(p)}">${esc(p.name)}</b> dropped <b>${itemDef(k).name}</b> (bag full)`);
   closeModal(); renderGame(); resolveOverflow();
 }
 const streakClose = p => { const g = nextStreakGoal(p); return g && p.streak.kind && p.streak.count === g - 1; };
@@ -3725,18 +3963,25 @@ const streakClose = p => { const g = nextStreakGoal(p); return g && p.streak.kin
 let boardOrder = [];
 function standings() {
   const prev = p => { const i = boardOrder.indexOf(p); return i < 0 ? 1e6 + players.indexOf(p) : i; };
-  return boardOrder = [...players].sort((a, b) => b.score - a.score || prev(a) - prev(b));
+  // Survival: players still in first (most lives, then most right), then those knocked out, latest out first
+  const sv = survival(), rank = p => sv ? [p.out ? 0 : 1, p.out || 0, p.lives, p.score] : [p.score];
+  const cmp = (a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; };
+  return boardOrder = [...players].sort((a, b) => cmp(a, b) || prev(a) - prev(b));
 }
 function renderBoard() {
-  const target = data.settings.targetPoints;
-  document.getElementById('targetInfo').textContent = `🏁 First to ${target}`;
+  const target = data.settings.targetPoints, sv = survival(), max = startLives();
+  document.getElementById('targetInfo').textContent = sv ? (players.length > 1 ? '❤️ Survival' : '🏃 Endless run') : `🏁 First to ${target}`;
+  const prog = p => sv ? (p.out ? 0 : p.lives / max * 100) : p.score / target * 100;
+  const lives = p => p.out ? `<span class="lives" title="Out in round ${p.out}">💀 out</span>`
+    : max <= 5 ? `<span class="lives" title="${p.lives} of ${max} lives">${'❤️'.repeat(p.lives)}<span class="gone">${'❤️'.repeat(Math.max(0, max - p.lives))}</span></span>`
+    : `<span class="lives many" title="${p.lives} of ${max} lives">❤️${p.lives}</span>`;
   const order = standings().map(p => ({ p, i: players.indexOf(p) }));
   // every row has the same 3 lines whatever the game size; the board scrolls itself when it's taller than the screen
   document.getElementById('liveBoard').innerHTML = order.map(({ p, i }) =>
-    `<li data-pi="${i}" class="${i === turn ? 'current' : ''} ${p.angel > 0 ? 'angel' : ''}" style="display:block;--pc:${pc(p)};--prog:${Math.min(100, Math.max(0, p.score / target * 100))}%">
+    `<li data-pi="${i}" class="${i === turn ? 'current' : ''} ${p.angel > 0 ? 'angel' : ''} ${p.out ? 'out' : ''}" style="display:block;--pc:${pc(p)};--prog:${Math.min(100, Math.max(0, prog(p)))}%">
       <div class="rowHead"><i class="pDot" style="background:${pc(p)}"></i><span class="rowName" style="color:${pcText(p)}" title="${esc(p.name)}">${esc(p.name)}</span>
-        <span class="rowRight">${streakLabel(p)}<b>${p.score}</b></span></div>
-      <div class="infoRow">${itemsOn() ? boardBag(p) : ''}<span class="fxRow"><span class="fxTrack">${effectList(p).map(x => effectTag(x)).join('') || '<span class="noFx">no effects</span>'}</span></span></div></li>`).join('');
+        <span class="rowRight">${streakLabel(p)}${sv ? `${lives(p)}<span class="okCount" title="Right answers">✅</span>` : ''}<b>${p.score}</b></span></div>
+      <div class="infoRow">${bagOn() ? boardBag(p) : ''}<span class="fxRow"><span class="fxTrack">${effectList(p).map(x => effectTag(x)).join('') || '<span class="noFx">no effects</span>'}</span></span></div></li>`).join('');
   renderTurnInfo();
   animateScores();
   fitBoard(); slideEffects();
@@ -3752,17 +3997,22 @@ function slideEffects() {
 // The game screen fits the window: the question area scrolls inside itself (e.g. a long category list) and the
 // scoreboard fills the rest of the height, drifting down and back up on its own when it's taller (pausing at each
 // end, and while the mouse is over it). Phones (one column) keep normal page scrolling.
+// Touch screens (phones, tablets, foldables) never fit: a panel that scrolls by itself fights the finger trying to
+// scroll the page, so there the whole game is one page and the scoreboard shows every row.
+const touchUI = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 function fitBoard() {
   const grid = document.querySelector('#game .game'), box = document.getElementById('boardScroll');
   if (!grid || !grid.offsetParent) return;
   // positions come back in screen pixels and heights are set in page pixels, so divide by the zoom
-  const z = +(document.documentElement.dataset.zoom || 1), oneColumn = innerWidth / z <= 760;
-  grid.classList.toggle('fitted', !oneColumn);
-  if (oneColumn) { grid.style.height = ''; box.style.maxHeight = '420px'; return; }
-  const h = Math.max(360, (innerHeight - grid.getBoundingClientRect().top) / z - 16);
+  const z = +(document.documentElement.dataset.zoom || 1), oneColumn = innerWidth / z <= 760, touch = touchUI();
+  grid.classList.toggle('fitted', !oneColumn && !touch);
+  if (oneColumn || touch) { grid.style.height = ''; box.style.maxHeight = touch ? '' : '420px'; return; }
+  const offset = grid.getBoundingClientRect().top / z + 16, h = Math.max(360, innerHeight / z - offset);
   grid.style.height = h + 'px';
-  const extra = document.documentElement.scrollHeight - document.documentElement.clientHeight; // padding below would still scroll the page
-  if (extra > 0) grid.style.height = Math.max(360, h - extra / z) + 'px';
+  const cut = Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight) / z; // padding below would still scroll the page
+  // dvh follows the browser's toolbars as they show and hide (phones, tablets), so the game always fills the visible
+  // screen; browsers without it keep the measured height
+  grid.style.height = CSS.supports('height', '100dvh') ? `max(360px, calc(100dvh / ${z} - ${(offset + cut).toFixed(1)}px))` : Math.max(360, h - cut) + 'px';
   box.style.maxHeight = '';
 }
 let boardDir = 1, boardPauseUntil = 0;
@@ -3775,6 +4025,9 @@ setInterval(() => {
   if (box.scrollTop >= max - 1 || box.scrollTop <= 0) { boardDir = box.scrollTop <= 0 ? 1 : -1; boardPauseUntil = performance.now() + 3000; }
 }, 30);
 addEventListener('resize', () => { fitBoard(); slideEffects(); fitTierButtons(); });
+// phones and tablets: turning the device, or the browser's toolbars showing/hiding, doesn't always fire 'resize'
+visualViewport?.addEventListener('resize', () => fitBoard());
+addEventListener('orientationchange', () => setTimeout(fitBoard, 300));
 
 // ---------- Activity bar & item cards (non-blocking) ----------
 // The bar under the turn strip shows the latest 3 events; History lists the last 40.
@@ -3795,7 +4048,7 @@ function showFeedHistory() {
 }
 // Item gained: a card slides in over the right end of the activity bar (above the question area, never over the scoreboard) for ~10 s (doesn't block anything) and the bar logs it
 function itemGained(p, k, how) {
-  const it = ITEMS[k], secs = data.settings.itemCardSeconds ?? 6; // how long the card stays (Settings › Effects)
+  const it = itemDef(k), secs = data.settings.itemCardSeconds ?? 6; // how long the card stays (Settings › Effects)
   logEvent(`${it.icon} <b style="color:${pcText(p)}">${esc(p.name)}</b> ${how} <b>${it.name}</b>`);
   const box = document.getElementById('itemCards'); if (!box) return;
   const card = document.createElement('div'); card.className = 'itemCardPop';
@@ -3820,7 +4073,12 @@ function renderGameInner() {
     let buttons, heading = `pick a ${byCat ? 'category' : 'difficulty'}!`, footer;
     const locked = p.hardLock > 0 || p.catLock || p.exodia;
     if (locked && !gameQs().some(lockMatch(p))) { p.hardLock = 0; p.catLock = null; toast('No questions match the lock — lock removed'); return renderGame(); }
-    if (p.exodia) {
+    if (survival()) {
+      const t = survivalTier(p);
+      heading = `here's your question!`;
+      buttons = [`<button class="lockedBtn" style="background:${t.color};color:#1a1a1a" onclick="draw('tier','${t.id}')">Draw your question<small>${esc(t.name)}${p.stepDown ? ' · ⬇️ stepped down' : ''}</small></button>`];
+      footer = `<p class="muted pickFooter rampNote">❤️ Survival · Round ${round} · ${survivalRampText()}</p>`;
+    } else if (p.exodia) {
       const n = p.exodia.pieces, tName = esc(tierOf(exodiaTierId(p))?.name || '');
       const total = p.exodia.path.length;
       heading = `assemble Exodia — piece ${n + 1} of ${total}!`;
@@ -3871,7 +4129,7 @@ function renderGameInner() {
     const myFx = effectList(p).filter(x => !x.text.startsWith("Beginner's Luck")); // Beginner's Luck has its own banner
     const fxBox = myFx.length ? `<div class="myFx"><span class="muted">Affecting you:</span> ${myFx.map(x => effectTag(x, true)).join('')}</div>` : '';
     stage.innerHTML = `<div class="turn"><span style="color:${pcText(p)}">${esc(p.name)}</span>, ${heading}</div>${luckyBanner}${fxBox}${hint}
-      <div class="tierPick">${buttons.join('')}</div>${footer}${itemsOn() ? itemBar(p) : ''}`;
+      <div class="tierPick">${buttons.join('')}</div>${footer}${bagOn() ? itemBar(p) : ''}`;
     return;
   }
   const t = tierOf(current.tierId), q = current, c = catOf(q.categoryId) || NO_CAT;
@@ -3890,8 +4148,8 @@ function renderGameInner() {
   }
   stage.innerHTML = `<div class="turn"><span style="color:${pcText(p)}">${esc(p.name)}</span> ·
       <span class="pill" style="background:${c.color}">${esc(catLabel(c))}</span>
-      <span class="pill" style="background:${t.color}">${esc(t.name)} · ${t.points} pts</span>
-      ${stakeBadge(p)} ${rewardPill(q)}</div>
+      <span class="pill" style="background:${t.color}">${esc(t.name)}${survival() ? '' : ` · ${t.points} pts`}</span>
+      ${stakeBadge(p)} ${rewardPill(q)}${q.redo ? ' <span class="pill">↩️ Do-over</span>' : ''}${q.fifty ? ' <span class="pill">🔍 50/50</span>' : ''}</div>
     <div id="timer"></div>
     <div class="question">${esc(q.text)}</div>
     <div id="qMedia" class="qMediaSlot"></div>
@@ -3920,21 +4178,22 @@ function renderGame() {
   stage.classList.remove('stageIn'); void stage.offsetWidth; stage.classList.add('stageIn');
 }
 const angelLocked = p => p?.angel > 0 && !p.angelFresh; // 😇 Angel: protected, but no items of your own
+const itemsBlocked = p => angelLocked(p) || !!p?.silenced; // 😇 Angel or 🔕 Silence: no items this turn
 // Tapping an Angel in a "who?" list: explain, then go back to the list (nothing is used up)
 function angelNotice(v, back) {
   modal(`<div class="bigIcon">😇</div><h2>${esc(v.name)} is an Angel</h2><p>They can't be picked while the Angel protects them (${v.angel} more turn${v.angel === 1 ? '' : 's'}). Choose someone else.</p>`,
     [{ label: 'Pick someone else', cls: 'primary', fn: back }]);
 }
-const itemRule = () => angelLocked(players[turn]) ? `😇 Angel: no items for ${players[turn].angel} more turn${players[turn].angel === 1 ? '' : 's'}`
+const itemRule = () => players[turn]?.silenced ? '🔕 Silenced: no items this turn' : angelLocked(players[turn]) ? `😇 Angel: no items for ${players[turn].angel} more turn${players[turn].angel === 1 ? '' : 's'}`
   : itemUsedThisTurn ? 'item used this turn (1 per turn)' : '1 per turn, and only before you pick a question'; // same words on the host and phones
 function itemBar(p) {
   if (!p.items.length) return '';
   return `<div class="itemBar"><div class="muted" style="margin-bottom:8px">🎒 ${esc(p.name)}'s items · ${itemRule()}</div>
     <div class="itemList">${p.items.map((k, i) => {
-      const it = ITEMS[k];
+      const it = itemDef(k);
       return it.passive
         ? `<div class="itemCard passive" title="${esc(itemDesc(k))}"><span class="itemIcon">${it.icon}</span> ${it.name}<small>Active — ${esc(itemDesc(k).charAt(0).toLowerCase() + itemDesc(k).slice(1))}</small></div>`
-        : `<button class="itemCard" title="${esc(itemDesc(k))}" onclick="useItem(${i})" ${itemUsedThisTurn || angelLocked(p) ? 'disabled' : ''}><span class="itemIcon">${it.icon}</span> ${it.name} ${rarityTag(k)}<small>${esc(itemDesc(k))}</small></button>`;
+        : `<button class="itemCard" title="${esc(itemDesc(k))}" onclick="useItem(${i})" ${itemUsedThisTurn || itemsBlocked(p) ? 'disabled' : ''}><span class="itemIcon">${it.icon}</span> ${it.name} ${rarityTag(k)}<small>${esc(itemDesc(k))}</small></button>`;
     }).join('')}</div></div>`;
 }
 // Answer choices for a question: 4 (answer + first 3 wrong) or 6 in a "harder" game.
@@ -4010,18 +4269,19 @@ function renderReveal() {
   const q = current, choices = q.shuffled, st = stakes(players[turn]);
   const late = data.settings.timer.lateCorrect; // host may still mark it correct after time's up
   const pickedRight = q.picked == null ? null : choices[q.picked] === q.answer;
+  const sv = survival(), winTxt = sv ? '' : ` (+${st.win})`, loseTxt = sv ? ' (−1 ❤️)' : st.lose ? ` (−${st.lose})` : '';
   document.getElementById('qReveal').innerHTML = `
     ${choices ? `<div class="choices ${revealed ? '' : 'pickable'}">${choices.map((c, i) => {
       const cls = [revealed && c === q.answer && 'right', revealed && q.picked === i && c !== q.answer && 'wrongPick', q.picked === i && 'picked'].filter(Boolean).join(' ');
       return `<div class="${cls}" ${revealed ? '' : `onclick="pickChoice(${i})" title="Lock in this answer"`}><b>${'ABCDEF'[i]}.</b> ${esc(c)}${q.picked === i ? ' <span class="pickTag">picked</span>' : ''}</div>`;
     }).join('')}</div>` : ''}
     ${revealed && pickedRight !== null && !timesUp ? `<div class="answer">✅ ${esc(q.answer)}</div>
-      <div class="pickResult ${pickedRight ? 'good' : 'bad'}">${pickedRight ? `🎉 Correct! <b>+${st.win}</b>` : `❌ Wrong${st.lose ? ` <b>−${st.lose}</b>` : ''}`}</div>
+      <div class="pickResult ${pickedRight ? 'good' : 'bad'}">${pickedRight ? `🎉 Correct!${sv ? '' : ` <b>+${st.win}</b>`}` : sv ? '💔 Wrong' : `❌ Wrong${st.lose ? ` <b>−${st.lose}</b>` : ''}`}</div>
       <div class="actions"><button class="primary" onclick="mark(${pickedRight})">Next ▶${autoNextSecs() ? ` <small>(auto in ${autoNextSecs()}s)</small>` : ''}</button></div>
       <p class="muted" style="text-align:center;margin:6px 0 0;font-size:.85rem"><a href="#" style="color:var(--muted)" onclick="current.picked = null; renderReveal(); return false">Change result</a></p>`
     : revealed ? `${timesUp ? `<div class="timesUp">⏰ Time's up!${late ? ' <small>If they answered just in time, you can still mark it correct.</small>' : ''}</div>` : ''}<div class="answer">✅ ${esc(q.answer)}</div>
-      <div class="actions">${timesUp && !late ? '' : `<button class="good ${pickedRight === true ? 'suggest' : ''}" onclick="mark(true)">Correct (+${st.win})</button>`}
-      <button class="bad ${pickedRight === false ? 'suggest' : ''}" onclick="mark(false)">${timesUp && !late ? 'Continue — counts as wrong' : 'Wrong'}${st.lose ? ` (−${st.lose})` : ''}</button></div>`
+      <div class="actions">${timesUp && !late ? '' : `<button class="good ${pickedRight === true ? 'suggest' : ''}" onclick="mark(true)">Correct${winTxt}</button>`}
+      <button class="bad ${pickedRight === false ? 'suggest' : ''}" onclick="mark(false)">${timesUp && !late ? 'Continue — counts as wrong' : 'Wrong'}${loseTxt}</button></div>`
       : `<div class="actions"><button class="primary" onclick="reveal()">Reveal answer</button></div>`}
     ${revealed ? flagBoxHtml(q) : ''}`;
   scheduleAutoNext();
@@ -4055,6 +4315,7 @@ function stakeBadge(p) {
 // Question prizes: players in the bottom half of the scores (and not tied for the lead) can find an item
 // on a question they pick (not Random or Gamble); they win it by getting the question right
 function rewardEligible(p) {
+  if (survival()) return false;
   if (!itemsOn() || !data.settings.items.rewards || players.length < 2 || !(data.settings.items.rewardChance > 0)) return false;
   if (round <= (data.settings.items.rewardAfterRounds ?? 0)) return false; // too early in the game
   const scores = players.map(x => x.score).sort((a, b) => a - b), cutoff = scores[Math.floor(players.length / 2) - 1];
@@ -4125,6 +4386,10 @@ function draw(kind, id, gamble = false) {
   used.add(q.id);
   current = { ...q, gamble, random: kind === 'any' && !gamble, shuffled: buildChoices(q), kind: gamble ? 'gamble' : kind,
     reward: kind === 'tier' || kind === 'cat' ? turnPrizes[kind + ':' + id] ?? null : null };
+  { const p = players[turn]; // 🔍 50/50: drop half the wrong answers (rounded up)
+    if (p?.fifty && current.shuffled) { const wrong = current.shuffled.filter(c => c !== current.answer);
+      const drop = new Set(wrong.sort(() => Math.random() - .5).slice(0, Math.ceil(wrong.length / 2))); current.shuffled = current.shuffled.filter(c => !drop.has(c)); current.fifty = true; }
+    if (p) p.fifty = false; }
   revealed = false;
   // Show category & difficulty first, then move to the question automatically (the answer timer starts with the question)
   const wait = data.settings.introSeconds;
@@ -4142,9 +4407,9 @@ function reveal() { stopTimer(); revealed = true; renderReveal(); }
 // ("Change result" falls back to the host's Correct / Wrong buttons)
 function pickChoice(i) { if (revealed || !current) return; current.picked = i; reveal(); }
 
-// Phone players don't need to tap Next: after they answer, the result shows briefly and the game moves on
+// Nobody needs to tap Next after picking an answer (on a phone or on the TV): the result shows briefly and the game moves on
 let autoNextTimer = null, autoNextFor = null, autoNextAt = 0;
-const autoNextSecs = () => room && players[turn]?.pid && current?.picked != null && !timesUp ? data.settings.phoneAutoNext || 0 : 0;
+const autoNextSecs = () => current?.picked != null && !timesUp ? data.settings.phoneAutoNext || 0 : 0;
 function scheduleAutoNext() {
   const secs = autoNextSecs(), q = current;
   if (q?.flagOpen) { clearTimeout(autoNextTimer); autoNextFor = null; return; } // someone is flagging: wait (restarts after)
@@ -4435,8 +4700,21 @@ function dropPoints(row, text) {
   document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
 }
 let dodgeNote = ''; // result of a Meat Shield (item key 'dodge'), shown with the end-of-turn notes
-function mark(correct) {
+// shielded: a Meat Shield victim took this wrong answer's hit, so the answerer loses nothing
+function mark(correct, shielded = false) {
   const p = players[turn];
+  // ↩️ Do-over: a wrong answer is replaced by a fresh question of the same difficulty (same stakes)
+  if (p.doover && !survival()) {
+    p.doover = false;
+    if (!correct && current) {
+      const was = current;
+      logEvent(`↩️ <b style="color:${pcText(p)}">${esc(p.name)}</b> missed, but Do-over gives them a fresh ${esc(tierOf(was.tierId)?.name || '')} question`);
+      stopTimer(); timesUp = false;
+      draw(was.kind === 'lock' ? 'lock' : 'tier', was.tierId);
+      Object.assign(current, { gamble: was.gamble, random: was.random, kind: was.kind, reward: was.reward ?? null, redo: true });
+      toast('↩️ Do-over! Here comes a fresh question'); return renderGame();
+    }
+  }
   // Meat Shield: on a wrong answer, first let the player choose who takes the hit (not someone under an Angel's protection)
   if (p.dodge) {
     p.dodge = false;
@@ -4454,7 +4732,7 @@ function mark(correct) {
         [...others.map(v => ({ label: `${esc(v.name)} <small>(${v.score} pts)</small>`, fn: () => {
           const si = v.items.indexOf('shield');
           if (si >= 0) { v.items.splice(si, 1); itemStat('shield').used++; dodgeNote = `<p>🛡️ <b>${esc(v.name)}</b> blocked ${esc(p.name)}'s Meat Shield with a Shield!</p>`; }
-          else { const lost = Math.min(pts, v.score); v.score -= lost; dodgeNote = `<p>🍖 ${esc(p.name)} used <b>${esc(v.name)}</b> as a meat shield — ${esc(v.name)} loses <b>${lost}</b>!</p>`; }
+          else { const lost = Math.min(pts, v.score); v.score -= lost; dodgeNote = `<p>🍖 ${esc(p.name)} used <b>${esc(v.name)}</b> as a meat shield — ${esc(v.name)} loses <b>${lost}</b>!</p>`; return mark(false, true); }
           mark(false);
         } })), ...angels.map(v => ({ label: `😇 ${esc(v.name)} <small>(Angel)</small>`, cls: 'angelPick', fn: () => angelNotice(v, pickVictim) }))]);
       return pickVictim();
@@ -4472,10 +4750,12 @@ function mark(correct) {
   stats.answered[current.id] = (stats.answered[current.id] || 0) + 1;
   if (correct) stats.right[current.id] = (stats.right[current.id] || 0) + 1;
   saveStats();
-  if (correct) { p.score += st.win; sfx('right'); const btn = document.querySelector('#qReveal .good'); if (btn) flyOrigin = centerOf(btn); }
+  let svNote = '';
+  if (survival()) svNote = survivalAnswer(p, correct);
+  else if (correct) { p.score += st.win; sfx('right'); const btn = document.querySelector('#qReveal .good'); if (btn) flyOrigin = centerOf(btn); }
   else {
     sfx('wrong');
-    if (st.lose) { const lost = Math.min(st.lose, p.score); p.score -= lost; if (lost) toast(`${p.name} loses ${lost} point${lost === 1 ? '' : 's'}`); }
+    if (st.lose && !shielded) { const lost = Math.min(st.lose, p.score); p.score -= lost; if (lost) toast(`${p.name} loses ${lost} point${lost === 1 ? '' : 's'}`); }
   }
   if (current.gamble) { p.lastGamble = p.turnsPlayed; p.gambleLocked = true; }
   else if (correct) p.gambleLocked = false;
@@ -4506,6 +4786,8 @@ function mark(correct) {
   }
 
   if (p.hardLock > 0) p.hardLock--;
+  if (p.piggy > 0) { if (p.piggyFresh) p.piggyFresh = false; else p.piggy--; } // the turn it's used on doesn't count
+  p.silenced = false; // 🔕 Silence lasts one turn
   if (p.angel > 0) { if (p.angelFresh) p.angelFresh = false; else p.angel--; }
   // Side Bets on this player: right → the bettor wins the question's points; wrong → the player bet against wins them.
   // Nobody loses points either way.
@@ -4518,7 +4800,7 @@ function mark(correct) {
       : `<p>🤝 ${esc(p.name)} missed, so <b>${esc(winner.name)}</b> wins ${esc(b.from.name)}'s Side Bet: <b>+${betPts}</b>!</p>`;
   }).join('');
   bets = bets.filter(b => b.on !== p);
-  const turnNotes = dodgeNote + extraNotes.join('') + betNotes;
+  const turnNotes = dodgeNote + extraNotes.join('') + betNotes + svNote;
   dodgeNote = '';
   if (p.catLock && --p.catLock.turns <= 0) p.catLock = null;
   // Exodia: right answers collect pieces (5 = instant win); a wrong answer wipes the player's score
@@ -4537,13 +4819,15 @@ function mark(correct) {
   p.streak = p.streak.kind === kind ? { kind, count: p.streak.count + 1 } : { kind, count: 1 };
   // activity bar: who answered what, right or wrong, the points, and where their streak stands
   { const c = catOf(current.categoryId), where = c ? (c.group ? `${c.group} › ${c.name}` : c.name) : 'Uncategorized';
-    const pts = correct ? ` (+${st.win})` : st.lose ? ` (−${st.lose})` : '', goal = nextStreakGoal(p);
+    const pts = survival() ? '' : correct ? ` (+${st.win})` : st.lose ? ` (−${st.lose})` : '', goal = nextStreakGoal(p);
     const streak = `${kind === 'hot' ? '🔥' : '❄️'} ${p.streak.count}${goal ? '/' + goal : ''}`;
     logEvent(`${correct ? '✅' : '❌'} <b style="color:${pcText(p)}">${esc(p.name)}</b> answered ${esc(tierOf(current.tierId)?.name || '')} · ${esc(where)} <b>${correct ? 'right' : 'wrong'}</b>${pts} · ${streak}`); }
   const prize = correct && current.reward && itemsOn() ? current.reward : null;
   if (prize) { p.items.push(prize); itemStat(prize).earned++; }
   let earned = null;
-  if (itemsOn() && streakList(kind).includes(p.streak.count)) {
+  if (survival()) {
+    if (correct && p.streak.count % SURVIVAL_STREAK === 0) { earned = survivalItem(p); p.items.push(earned); const s = itemStat(earned); s.shown++; s.earned++; }
+  } else if (itemsOn() && streakList(kind).includes(p.streak.count)) {
     earned = randomItem(kind, null, p);
     if (earned) { p.items.push(earned); const s = itemStat(earned); s.shown++; s.earned++; }
   }
@@ -4552,17 +4836,25 @@ function mark(correct) {
   if (exodiaWin) return modal(`<div class="bigIcon">🃏🃏🃏🃏🃏</div><h2>EXODIA, OBLITERATE!</h2>
     <p><b>${esc(p.name)}</b> assembled all ${p.exodia.path.length} pieces of the Forbidden One.</p>${turnNotes}`,
     [{ label: `${esc(p.name)} wins the game! 🏆`, cls: 'primary', fn: () => showWinner(p, 'exodia') }]);
+  // ❤️ Survival, alone: the run ends with the last life
+  if (survival() && players.length === 1 && p.lives <= 0) { renderBoard(); return modal(`<div class="bigIcon">🏃</div><h2>Run over!</h2>${turnNotes}<p>${esc(p.name)} got <b>${p.score}</b> right and reached round <b>${round}</b>.</p>`,
+    [{ label: 'See your run', cls: 'primary', fn: () => showWinner(p, 'run') }]); }
   const w = findWinner();
   if (w) return turnNotes + exodiaNote ? modal(turnNotes + exodiaNote, [{ label: `${esc(w.name)} wins the game! 🏆`, cls: 'primary', fn: () => showWinner(w) }]) : showWinner(w);
   const name = p.name, count = p.streak.count;
   const skipped = advanceTurn();
+  // ❤️ Survival: the round just ended (advanceTurn knocks players out) and one player is left standing
+  const last = survival() && players.length > 1 && alivePlayers().length === 1 ? alivePlayers()[0] : null;
+  if (last) { const notes = turnNotes + survivalNotes.splice(0).map(n => `<p>${n}</p>`).join(''); renderBoard();
+    return modal(`<div class="bigIcon">🏆</div><h2>Last one standing!</h2>${notes}`, [{ label: `${esc(last.name)} wins the game! 🏆`, cls: 'primary', fn: () => showWinner(last, 'survival') }]); }
   renderGame();
   // Everything that happened goes to the activity bar; items gained also get a card. Nothing blocks the next turn
   // (except choosing what to drop when a bag is full).
   [turnNotes, exodiaNote].forEach(h => { if (h) h.split('</p>').map(x => x.replace(/^\s*<p>/, '').trim()).filter(Boolean).forEach(logEvent); });
   skipped.forEach(n => logEvent(`⏭️ <b>${esc(n)}</b>'s turn was skipped`));
+  survivalNotes.splice(0).forEach(logEvent);
   if (prize) itemGained(p, prize, 'won a question prize:');
-  if (earned) itemGained(p, earned, kind === 'hot' ? `earned (🔥 ${count} in a row):` : `got a comeback item (❄️ ${count} misses):`);
+  if (earned) itemGained(p, earned, survival() ? `earned (🔥 ${count} in a row):` : kind === 'hot' ? `earned (🔥 ${count} in a row):` : `got a comeback item (❄️ ${count} misses):`);
   lastPlaceNotes.splice(0).forEach(([lp, k]) => itemGained(lp, k, `got a last-place boost:`));
   resolveOverflow();
   setTimeout(() => sfx('turn'), 650);
@@ -4571,6 +4863,7 @@ function mark(correct) {
 // If anyone has reached the target, the highest score wins. On a tie, the player whose turn it is wins
 // (they answered the question), otherwise whoever comes first in turn order.
 function findWinner() {
+  if (survival()) return null; // Survival ends in mark(): last one standing, or a solo run's last life
   const reached = players.filter(p => p.score >= data.settings.targetPoints);
   if (!reached.length) return null;
   const top = Math.max(...reached.map(p => p.score));
@@ -4581,7 +4874,7 @@ function findWinner() {
 function nextPlayerIndex() {
   for (let n = 1; n <= players.length; n++) {
     const i = (turn + n) % players.length;
-    if (i !== turn && !(players[i].skip > 0)) return i;
+    if (i !== turn && !(players[i].skip > 0) && !players[i].out && !(survival() && players[i].lives <= 0)) return i;
   }
   return (turn + 1) % players.length;
 }
@@ -4601,8 +4894,8 @@ function renderTurnInfo() {
   const strip = document.getElementById('turnStrip');
   strip.classList.toggle('many', players.length > 6);
   document.getElementById('turnStrip').innerHTML = players.map((p, i) => {
-    const tag = i === turn ? '<em>NOW</em>' : i === next ? '<em>NEXT</em>' : p.skip > 0 ? '<em>SKIPPED</em>' : '';
-    return `<span class="turnChip ${i === turn ? 'now' : i === next ? 'next' : ''} ${p.skip > 0 ? 'skipped' : ''} ${p.angel > 0 ? 'angel' : ''}" style="--pc:${pc(p)}">${tag}<i class="pDot" style="background:${pc(p)}"></i>${esc(p.name)}</span>`;
+    const tag = i === turn ? '<em>NOW</em>' : i === next ? '<em>NEXT</em>' : p.out ? '<em>OUT</em>' : p.skip > 0 ? '<em>SKIPPED</em>' : '';
+    return `<span class="turnChip ${i === turn ? 'now' : i === next ? 'next' : ''} ${p.out ? 'out' : ''} ${p.skip > 0 ? 'skipped' : ''} ${p.angel > 0 ? 'angel' : ''}" style="--pc:${pc(p)}">${tag}<i class="pDot" style="background:${pc(p)}"></i>${esc(p.name)}</span>`;
   }).join('<span class="turnArrow">›</span>');
   // one line only: slide the strip so the current player sits in the middle
   const nowChip = strip.querySelector('.turnChip.now');
@@ -4626,7 +4919,7 @@ function roundBanner(n) {
 let lastPlaceRound = 0, lastPlaceNotes = [];
 function lastPlaceGift() {
   const after = data.settings.items.lastPlaceAfter || 0;
-  if (!itemsOn() || !after || round <= after || lastPlaceRound === round || players.length < 2) return;
+  if (survival() || !itemsOn() || !after || round <= after || lastPlaceRound === round || players.length < 2) return;
   lastPlaceRound = round;
   const low = Math.min(...players.map(p => p.score));
   if (players.every(p => p.score === low)) return;
@@ -4639,8 +4932,9 @@ function lastPlaceGift() {
 function advanceTurn() {
   const skipped = [];
   for (let n = 0; n < players.length * 2; n++) {
-    turn = (turn + 1) % players.length; if (turn === 0) { round++; lastPlaceGift(); }
+    turn = (turn + 1) % players.length; if (turn === 0) { round++; if (survival()) survivalRoundEnd(); else lastPlaceGift(); }
     const p = players[turn];
+    if (p.out) continue; // ❤️ Survival: knocked out
     if (p.skip > 0) { p.skip--; p.halfGain = false; if (p.beginner > 0) p.beginner--; if (p.angel > 0) { if (p.angelFresh) p.angelFresh = false; else p.angel--; } skipped.push(p.name); continue; }
     break;
   }
@@ -4650,9 +4944,13 @@ function advanceTurn() {
 
 // ---------- Using items ----------
 function useItem(idx) {
-  const p = players[turn], key = p.items[idx], it = ITEMS[key];
+  const p = players[turn], key = p.items[idx], it = itemDef(key);
   if (itemUsedThisTurn || current) return;
+  if (survival()) return useSurvivalItem(idx);
+  if (p.silenced) return toast("🔕 You've been silenced: no items this turn");
   if (angelLocked(p)) return toast(`😇 Angel: no items for ${p.angel} more turn${p.angel === 1 ? '' : 's'}`);
+  if (key === 'fifty' && choiceCount() === 0) return toast('50/50 needs answer choices (they are off in this game)');
+  if (key === 'magnet' && !players.some((o, i) => i !== turn && o.items.length)) return toast('Nobody has an item to grab yet');
   if (key === 'phone' && players.length <= 2) return toast('Phone a Friend needs at least 3 players');
   if (key === 'bet' && players.length <= 2) return toast('Side Bet needs at least 3 players');
   if (!it.target) {
@@ -4669,6 +4967,9 @@ function useItem(idx) {
     }
     if (key === 'angel') { p.angel = ANGEL_TURNS; p.angelFresh = true; finishItem(p, idx, `<div class="bigIcon">😇</div><h2>Angel!</h2><p>For ${esc(p.name)}'s next ${ANGEL_TURNS} turns, items other players use on them have no effect. But ${esc(p.name)} can't use items during those turns either.</p>`); }
     if (key === 'dodge') { p.dodge = true; finishItem(p, idx, `<div class="bigIcon">🍖</div><h2>Meat Shield!</h2><p>If ${esc(p.name)} gets this one wrong, they pick a player to take the hit and lose the question's points instead.</p>`); }
+    if (key === 'fifty') { if (p.fifty) return toast('50/50 is already set for your next question'); p.fifty = true; finishItem(p, idx, `<div class="bigIcon">🔍</div><h2>50/50!</h2><p>Half the wrong answers will be removed from ${esc(p.name)}'s next question.</p>`); }
+    if (key === 'doover') { if (p.doover) return toast('Do-over is already set for your next question'); p.doover = true; finishItem(p, idx, `<div class="bigIcon">↩️</div><h2>Do-over!</h2><p>If ${esc(p.name)} gets their next question wrong, they get a fresh question of the same difficulty instead.</p>`); }
+    if (key === 'piggy') { p.piggy += PIGGY_TURNS; p.piggyFresh = true; finishItem(p, idx, `<div class="bigIcon">🐷</div><h2>Piggy Bank!</h2><p>For ${esc(p.name)}'s next <b>${p.piggy} turns</b>, their points can't be stolen, taxed or swapped.</p>`); }
     if (key === 'triple') { p.boost = 'triple'; finishItem(p, idx, `<div class="bigIcon">🔱</div><h2>Triple Threat!</h2><p>${esc(p.name)} wins <b>triple</b> points if right… and loses triple if wrong.</p>`); }
     if (key === 'blueshell') blueShell(p, idx);
     if (key === 'storm') stormCloud(p, idx);
@@ -4741,7 +5042,7 @@ function renderLockPicker() {
   syncPhones();
 }
 function applyItem(idx, ti, catId) {
-  const p = players[turn], key = p.items[idx], it = ITEMS[key], v = players[ti];
+  const p = players[turn], key = p.items[idx], it = itemDef(key), v = players[ti];
   if (key === 'phone') { // a friendly item, so Shields don't block it
     p.helper = v;
     return finishItem(p, idx, `<div class="bigIcon">📞</div><h2>Phone a Friend!</h2><p><b>${esc(v.name)}</b> answers ${esc(p.name)}'s next question. If ${esc(v.name)} is right, they <b>both</b> get the full points. If ${esc(v.name)} is wrong, ${esc(v.name)} loses the question's points.</p>`);
@@ -4759,13 +5060,21 @@ function applyItem(idx, ti, catId) {
     return finishItem(p, idx, `<div class="bigIcon">🎯</div><h2>Category Lock!</h2><p>${esc(p.name)} locks themself into <b>${esc(choiceLabel(p.catLock.id))}</b>${p.catLock.turns > 1 ? ` for ${p.catLock.turns} turns` : ' for this turn'}.</p>`);
   }
   if (v.angel > 0) return finishItem(p, idx, `<div class="bigIcon">😇</div><h2>Protected!</h2><p>${esc(v.name)} is under an Angel's protection, so ${esc(p.name)}'s ${it.name} has no effect.</p>`, 'block');
+  if (v.piggy > 0 && PIGGY_GUARDS.includes(key)) return finishItem(p, idx, `<div class="bigIcon">🐷</div><h2>Safe in the bank!</h2><p>${esc(v.name)}'s Piggy Bank protects their points, so ${esc(p.name)}'s ${it.name} has no effect.</p>`, 'block'); // before the Shield, so it isn't wasted
   const shieldAt = v.items.indexOf('shield');
   if (shieldAt >= 0) {
     v.items.splice(shieldAt, 1); itemStat('shield').used++;
     return finishItem(p, idx, `<div class="bigIcon">🛡️</div><h2>Blocked!</h2><p>${esc(v.name)}'s Shield stopped ${esc(p.name)}'s ${it.name}.</p>`, 'block');
   }
   let msg;
-  if (key === 'pickpocket' || key === 'heist') {
+  if (key === 'magnet') {
+    if (!v.items.length) return finishItem(p, idx, `<div class="bigIcon">🧲</div><h2>Magnet!</h2><p>${esc(v.name)}'s bag was empty, so there was nothing to grab.</p>`, 'block');
+    const k = v.items.splice(Math.floor(Math.random() * v.items.length), 1)[0];
+    p.items.push(k);
+    msg = `<h2>Magnet!</h2><p>${esc(p.name)} pulled <b>${itemDef(k).icon} ${itemDef(k).name}</b> out of ${esc(v.name)}'s bag.</p>`;
+  } else if (key === 'silence') {
+    v.silenced = true; msg = `<h2>Silence!</h2><p>${esc(v.name)} can't use items on their next turn.</p>`;
+  } else if (key === 'pickpocket' || key === 'heist') {
     const amt = Math.min(2 * (key === 'heist' ? rand(3, 5) : rand(1, 3)), v.score); // even amounts: 2–6 or 6–10
     v.score -= amt; p.score += amt;
     msg = `<h2>${it.name}!</h2><p>${esc(p.name)} stole <b>${amt} point${amt === 1 ? '' : 's'}</b> from ${esc(v.name)}.</p>`;
@@ -4811,7 +5120,7 @@ function stormCloud(p, idx) {
 }
 function finishItem(p, idx, html, sound = 'use') {
   sfx(sound);
-  { const it = ITEMS[p.items[idx]], body = plainText(html.replace(/<h2>.*?<\/h2>/, '').replace(/<div class="bigIcon">.*?<\/div>/, ''));
+  { const it = itemDef(p.items[idx]), body = plainText(html.replace(/<h2>.*?<\/h2>/, '').replace(/<div class="bigIcon">.*?<\/div>/, ''));
     logEvent(`${it.icon} <b style="color:${pcText(p)}">${esc(p.name)}</b> used <b>${it.name}</b>${body ? ' — ' + esc(body.length > 110 ? body.slice(0, 107) + '…' : body) : ''}`); }
   itemStat(p.items[idx]).used++; saveStats(); gameRec?.items.push(p.items[idx]);
   p.items.splice(idx, 1); itemUsedThisTurn = true;
@@ -4838,7 +5147,7 @@ function saveGame() {
   if (!document.getElementById('game').classList.contains('active') || !players.length) return;
   const st = { at: Date.now(), room: room?.code || null,
     players: players.map(p => Object.fromEntries(Object.entries(p).map(([k, x]) => [k, encGame(x)]))),
-    turn, round, used: [...used], current: encGame(current), revealed, itemUsedThisTurn, bets: encGame(bets), pickGroup,
+    mode, turn, round, used: [...used], current: encGame(current), revealed, itemUsedThisTurn, bets: encGame(bets), pickGroup,
     itemsThisGame, feedLog, turnPrizes, catsThisGame, famsThisGame, timesUp, dodgeNote, lastPlaceRound, lastPlaceNotes: encGame(lastPlaceNotes), shownRound, gameRec, boardOrder: boardOrder.map(p => players.indexOf(p)),
     timer: timer && { left: timer.left, total: timer.total, paused: timer.paused, crunched: timer.crunched } };
   try { localStorage.setItem(GAME_KEY, JSON.stringify(st)); } catch (e) {}
@@ -4851,7 +5160,7 @@ async function resumeGame() {
   if (!await ask(`<b>${list}</b> ${names.length > 1 ? 'were' : 'was'} in the middle of a game (round ${st.round}).`,
     { title: 'Resume the game?', icon: '🥔', ok: 'Resume', cancel: 'Start fresh' })) { clearSavedGame(); return null; }
   players = st.players; players.forEach(p => { for (const k in p) p[k] = decGame(p[k]); if (p.pid) { p.seen = Date.now(); p.offline = false; } });
-  turn = st.turn; round = st.round; used = new Set(st.used); current = decGame(st.current); revealed = st.revealed; itemUsedThisTurn = st.itemUsedThisTurn;
+  mode = st.mode === 'survival' ? 'survival' : 'points'; turn = st.turn; round = st.round; used = new Set(st.used); current = decGame(st.current); revealed = st.revealed; itemUsedThisTurn = st.itemUsedThisTurn;
   bets = decGame(st.bets); pickGroup = st.pickGroup; itemsThisGame = st.itemsThisGame; feedLog = st.feedLog; turnPrizes = st.turnPrizes;
   catsThisGame = st.catsThisGame; famsThisGame = st.famsThisGame; timesUp = st.timesUp; dodgeNote = st.dodgeNote;
   lastPlaceRound = st.lastPlaceRound; lastPlaceNotes = decGame(st.lastPlaceNotes); shownRound = st.shownRound; gameRec = st.gameRec || null; boardOrder = (st.boardOrder || []).map(i => players[i]).filter(Boolean);
@@ -4870,18 +5179,26 @@ async function resumeGame() {
 
 // ---------- Winner ----------
 function showWinner(w, how) {
-  clearSavedGame(); logGameEnd(how === 'exodia' ? 'exodia' : 'points');
-  players.forEach(p => playerStat(p.name).games++); // only finished games count toward games and wins
-  playerStat(w.name).wins++;
+  clearSavedGame(); logGameEnd(['exodia', 'survival', 'run'].includes(how) ? how : 'points');
+  const solo = how === 'run', sv = how === 'survival' || solo;
+  // only finished games count toward games and wins (a solo run has nobody to beat, so it's a best score instead)
+  if (!solo) { players.forEach(p => playerStat(p.name).games++); playerStat(w.name).wins++; }
+  let best = false;
+  if (solo) { const b = stats.survivalBest; if (!b || w.score > b.score) { stats.survivalBest = { name: w.name, score: w.score, round, date: new Date().toISOString().slice(0, 10) }; best = !!b || w.score > 0; } }
   players.forEach(p => p.items.forEach(k => itemStat(k).unused++)); // still in hand when the game ended
   saveStats();
   stopTimer(); go('winner'); sfx('win'); roomSend({ t: 'ended', winner: w.name });
+  document.querySelector('#winner .sub').textContent = solo ? 'Run over!' : 'And the winner is…';
   document.getElementById('winnerName').textContent = w.name;
-  document.getElementById('winnerPts').textContent = `${w.score} point${w.score === 1 ? "" : "s"}${how === 'exodia' ? ' · won by 🃏 Exodia!' : ''}`;
-  const rest = [...standings()].sort((a, b) => b.score - a.score || (b === w) - (a === w)); // winner first on a tie, then board order
+  const b = stats.survivalBest;
+  document.getElementById('winnerPts').textContent = solo ? `${w.score} right · reached round ${round}${best ? ' · 🏆 New best!' : b ? ` · Best: ${b.score} right` : ''}`
+    : how === 'survival' ? `Last one standing with ${w.lives} ❤️ left · ${w.score} right`
+    : `${w.score} point${w.score === 1 ? "" : "s"}${how === 'exodia' ? ' · won by 🃏 Exodia!' : ''}`;
+  const rest = sv ? [w, ...standings().filter(p => p !== w)] : [...standings()].sort((a, b) => b.score - a.score || (b === w) - (a === w)); // winner first on a tie, then board order
   const medals = ['🥇', '🥈', '🥉'];
+  const result = p => sv ? (p.out ? `💀 out in round ${p.out}` : `${p.lives} ❤️ · ${p.score} right`) : `${p.score} pt${p.score === 1 ? "" : "s"}`;
   document.getElementById('finalBoard').innerHTML = rest.map((p, i) =>
-    `<li><span><span class="medal">${medals[i] || (i + 1) + '.'}</span>${esc(p.name)}</span><b>${p.score} pt${p.score === 1 ? "" : "s"}</b></li>`).join('');
+    `<li><span><span class="medal">${solo ? '🏃' : medals[i] || (i + 1) + '.'}</span>${esc(p.name)}</span><b>${result(p)}</b></li>`).join('');
   confetti();
 }
 function confetti() {
@@ -4911,6 +5228,7 @@ async function start() {
   }
   data = load();
   finishStart();
+  if (loadProblem) notice(`Your saved questions and settings couldn't be loaded (${esc(loadProblem)}), so the game started fresh. A copy of the old save was kept on this device. Send feedback from the menu and we'll help you get it back.`, { title: "Couldn't load your save", icon: '⚠️' });
 }
 function finishStart() {
 document.querySelectorAll('.versionLink').forEach(a => a.href = CHANGELOG_URL);

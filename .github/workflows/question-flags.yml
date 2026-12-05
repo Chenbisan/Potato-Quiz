@@ -10,12 +10,15 @@ on:
 permissions:
   issues: write
   contents: read
-concurrency:
-  group: question-flags
-  cancel-in-progress: false
 jobs:
   sync:
     if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'question-flag') || contains(github.event.issue.labels.*.name, 'feedback')
+    # One group per issue for close/reopen events (GitHub keeps only one pending run per group, so a shared group would
+    # drop events when several issues close at once), and one shared group for the scheduled sync. At job level, so a
+    # skipped run (an issue without our labels) never takes a slot.
+    concurrency:
+      group: question-flags-${{ github.event_name == 'issues' && format('issue-{0}', github.event.issue.number) || 'sync' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

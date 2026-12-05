@@ -1,5 +1,38 @@
 # What's new in Potato Quiz
 
+## 5.0.0 — 2026-12-05
+- **❤️ New: Survival mode.** Pick it under **Game mode** when you set up a game.
+  - Everyone starts with 5 lives (you can change this). A wrong answer costs one, and the last player standing wins.
+  - The game picks the difficulty for you: Easy, then Medium, then Hard, one step every 3 rounds (you can change this too). No Obscure questions.
+  - If everyone left loses their last life in the same round, nobody's out: you all stay in with 1 life.
+  - Survival has its own items, earned every 3 right answers in a row: ❤️ Extra Life, 🛡️ Shield, 💔 Heartbreak and ⬇️ Step Down.
+  - Playing alone? Survival becomes an endless run. Your best run shows on the Stats screen.
+- **🎒 5 new items** for the normal game:
+  - **🔍 50/50** (Common): half the wrong answers are removed from your next question. Only appears when answer choices are on.
+  - **↩️ Do-over** (Rare): if you get your next question wrong, you get a fresh question of the same difficulty instead.
+  - **🐷 Piggy Bank** (Rare): for your next 3 turns, your points can't be stolen, taxed or swapped.
+  - **🧲 Magnet** (Rare): steal a random item from another player's bag.
+  - **🔕 Silence** (Common): pick a player who can't use items on their next turn.
+- **Better on phones, foldables and tablets:**
+  - On touch screens the whole game is one page that scrolls normally, with no boxes inside it that scroll on their own. The scoreboard shows every player.
+  - On computers, the game screen always fills the window, even as the browser's toolbars appear and disappear.
+  - On short screens, like a foldable's inner screen or a phone on its side, the pick buttons shrink to fit, so both rows and your items show without scrolling. The header, activity bar and item cards are tighter too.
+  - On computers, when the question area scrolls, a soft shadow at the edge shows there's more.
+  - Phones held upright show 3 smaller buttons across instead of 2 big ones.
+  - Tablets held upright get a slimmer scoreboard, leaving room for 3 buttons across.
+- **The game moves on by itself after every answer:** once a player picks an answer, on their phone or on the TV, the result shows for 3 seconds and then it's the next player's turn. Change the time, or turn it off, in Settings › Timing › Move on after an answer.
+- **Safer and sturdier:**
+  - Backups now hold only your changes, so they're tiny, and restoring an old one never brings back questions we've since fixed.
+  - Importing a file checks everything first. A broken or unsafe file is refused and leaves your questions and pictures untouched.
+  - If your saved questions ever can't be loaded, the game keeps a copy instead of overwriting it, and tells you.
+  - Online games ignore messages that aren't properly signed.
+  - One bad question flag can no longer stop the rest from being sent.
+- Fixed: Meat Shield now fully protects you when you used Triple Threat or Gamble. Before, you still lost the extra points.
+- Fixed: a Piggy Bank now stops Pickpocket, Heist, Tax and Swap before your Shield gets used up.
+- Fixed: a Do-over on a Gamble or Random question could come with a 🎁 prize.
+- Fixed: family buttons on the setup screen didn't work when the family's name had an apostrophe.
+- Options you haven't picked on the setup screen (game mode, answer choices, difficulties, categories) are now dimmed instead of crossed out.
+
 ## 4.3.1 — 2026-10-19
 - **Legendaries are rarer:** ☢️ Nuke, 🔄 Swap, 🃏 Exodia and 🐢 Blue Shell were showing up too often. Their chance drops by half (rarity weights are now 65 / 30 / 5). If you changed these weights yourself, yours are kept.
 - **Fairer item mix:** items of the same rarity now come up about equally often over time. Before, items you can get in more ways (like Exodia, on both hot and cold streaks) came up two or three times as often as others. It's still random, so you can't predict what's next.

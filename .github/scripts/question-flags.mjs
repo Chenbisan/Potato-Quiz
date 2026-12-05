@@ -115,11 +115,18 @@ const feedback = budget > 0 ? await supa(`player_feedback?status=eq.new&order=cr
   .catch(e => { console.log(`::warning::Couldn't read player_feedback (has tools/supabase-feedback.sql been run?): ${e.message}`); return []; }) : [];
 if (feedback.length) {
   await ensureLabels([[FB_LABEL, '1d76db', 'Sent by players from inside the game'], ...Object.values(KINDS).map(k => [k.label, k.color, `Player feedback: ${k.text.toLowerCase()}`])]);
+  // feedback already filed (an earlier run created the issue but couldn't mark the row), found by its hidden marker
+  const filed = new Map();
+  for (let page = 1; ; page++) {
+    const list = await gh(`issues?labels=${encodeURIComponent(FB_LABEL)}&state=all&per_page=100&page=${page}`);
+    for (const i of list) { const m = /<!-- fid:([0-9a-f-]{36}) -->/.exec(i.body || ''); if (m) filed.set(m[1], i.number); }
+    if (list.length < 100) break;
+  }
   for (const f of feedback) {
     if (!isUuid(f.id)) continue;
     const k = KINDS[f.kind] || KINDS.other;
     const body = `**${k.icon} ${k.text}** from ${SOURCES[f.source] || line(f.source)} · version ${line(f.app_version) || '?'} · ${String(f.created_at).slice(0, 10)}\n\n${block(f.message)}\n\nClose this issue once it's handled (or close it as *not planned*).\n<!-- fid:${f.id} -->`;
-    const number = (await gh('issues', { method: 'POST', body: JSON.stringify({ title: `${k.icon} ${short(title(f.message), 70)}`, body, labels: [FB_LABEL, k.label] }) })).number;
+    const number = filed.get(f.id) ?? (await gh('issues', { method: 'POST', body: JSON.stringify({ title: `${k.icon} ${short(title(f.message), 70)}`, body, labels: [FB_LABEL, k.label] }) })).number;
     await patch('player_feedback', `id=eq.${f.id}`, { status: 'filed', issue_number: number });
     console.log(`feedback ${f.id} → #${number}`);
   }
