@@ -531,7 +531,10 @@
     75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
   .catGroup { width: 100%; padding: 6px 0; border-top: 1px solid var(--line-soft); }
   .catSection { width: 100%; margin-top: 14px; } .catSection:first-child { margin-top: 4px; }
-  .catSectionHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 2px; font-size: 1.05rem; }
+  .catSectionHead { display: flex; align-items: center; gap: 10px; padding: 6px 2px; font-size: 1.05rem; flex-wrap: wrap; }
+  .catSectionHead .secName { cursor: pointer; } .catSectionHead .catToggle { margin-left: auto; }
+  .catSection { border-top: 1px solid var(--line); padding-top: 6px; } .catSection.open { padding-bottom: 6px; }
+  .catSection .catGroup { padding-left: 14px; }
   .catSectionHead .catToggle.on { color: #1a1300; }
   .catGroupRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .catGroup .groupHead { font-weight: 800; }
@@ -867,10 +870,9 @@
       <div id="qMediaPreview" class="mediaPreview"></div>
       <div class="row">
         <div><label>Difficulty tier</label><select id="qTier"></select></div>
-        <div><label>Category</label><select id="qCat" onchange="renderAlso()"></select></div>
-        <div style="flex-basis:100%"><label>Also in <small class="muted">— optional: other categories this question fits</small></label>
-          <div class="chips" id="qAlso"></div>
-          <select id="qAlsoAdd" onchange="if (this.value) { formAlso.push(this.value); renderAlso(); }"></select></div>
+        <div style="flex-basis:100%"><label>Categories <small class="muted">— add every category this question fits (none = Uncategorized)</small></label>
+          <div class="chips" id="qCatList"></div>
+          <select id="qCatAdd" onchange="if (this.value) { formCats.push(this.value); renderFormCats(); }"></select></div>
       </div>
       <div class="row" style="margin-top:16px">
         <button class="primary" onclick="saveQuestion()" id="qSaveBtn">Add question</button>
@@ -1207,7 +1209,7 @@
 <script>
 // ---------- Storage ----------
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION = '5.1.0';
+const APP_VERSION = '5.1.1';
 const CHANGELOG_URL = 'https://github.com/Chenbisan/Potato-Quiz/blob/main/CHANGELOG.md';
 const KEY = 'potatoQuizData_v1';
 // One-time move of anything saved before the app was renamed from "Team Quiz"
@@ -2205,7 +2207,7 @@ function fillSelect(id, html) {
 }
 function renderEditor() {
   fillSelect('qTier', data.tiers.map(t => `<option value="${t.id}">${esc(t.name)} (${t.points} pts)</option>`).join('') + `<option value="${IMPOSSIBLE_TIER.id}">🔒 Impossible (no points · special only)</option>`);
-  fillSelect('qCat', `<option value="">Uncategorized</option>` + catOptions()); renderAlso();
+  renderFormCats();
   fillSelect('qFilter', `<option value="">All tiers</option>` + data.tiers.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('') + `<option value="${IMPOSSIBLE_TIER.id}">🔒 Impossible</option>`);
   const groups = sortedGroups();
   fillSelect('qCatFilter', `<option value="*">All categories</option><option value="">Uncategorized</option>` +
@@ -2233,13 +2235,13 @@ function renderQuestions() {
   document.getElementById('qCount').textContent = data.questions.length;
   document.getElementById('qTable').innerHTML = list.map(q => {
     const t = tierOf(q.tierId) || { name: '?', color: '#888' };
-    const c = catOf(q.categoryId) || NO_CAT;
+    const cats = qCats(q).map(id => catOf(id)).filter(Boolean);
     const tags = [isMC(q) ? '☑️ Multiple choice' : '✍️ Open answer',
-      q.media && (q.media.type === 'image' ? '🖼️ Picture' : '🎵 Audio clip'), q.also?.length && `🏷️ Also in ${q.also.map(id => esc(catName(id))).join(', ')}`].filter(Boolean);
+      q.media && (q.media.type === 'image' ? '🖼️ Picture' : '🎵 Audio clip')].filter(Boolean);
     const mc = tags.length ? `<br><small class="muted">${tags.join(' · ')}</small>` : '';
     return `<tr><td>${esc(q.text)}${mc}</td><td>${esc(q.answer)}</td>
       <td><span class="pill" style="background:${t.color}">${esc(t.name)}</span></td>
-      <td><span class="pill" style="background:${c.color}">${esc(catLabel(c))}</span></td>
+      <td>${(cats.length ? cats : [NO_CAT]).map(c => `<span class="pill" style="background:${c.color}">${esc(catLabel(c))}</span>`).join(' ')}</td>
       <td>${seenCount(q.id)}</td>
       <td style="white-space:nowrap"><button class="small" onclick="editQuestion('${q.id}')">Edit</button>
       <button class="small bad" onclick="deleteQuestion('${q.id}')">Delete</button></td></tr>`;
@@ -2276,35 +2278,38 @@ async function saveQuestion() {
     catch (e) { return notice(esc(e.message), { title: "Couldn't save the file", icon: '⚠️' }); }
   } else if (formMedia) media = old;
   if (old && old.id !== media?.id) mediaDel(old.id);
-  const also = formAlso.filter(id => id !== qCat.value);
-  const q = { text, answer, media, tierId: qTier.value, categoryId: qCat.value, also: also.length ? also : undefined, wrong: [qW1, qW2, qW3, qW4, qW5].map(el => el.value.trim()).filter(Boolean) };
+  const [home = '', ...also] = formCats;
+  const q = { text, answer, media, tierId: qTier.value, categoryId: home, also: also.length ? also : undefined, wrong: [qW1, qW2, qW3, qW4, qW5].map(el => el.value.trim()).filter(Boolean) };
   if (editingId) { const e = data.questions.find(x => x.id === editingId); Object.assign(e, q); if (!e.also) delete e.also; }
   else { if (!q.also) delete q.also; data.questions.push({ id: uid(), ...q }); }
-  save(); toast(editingId ? 'Question updated' : 'Question added'); resetQForm(); renderQuestions(); renderTiers();
+  const added = !editingId;
+  save(); toast(added ? 'Question added' : 'Question updated'); resetQForm(added); renderQuestions(); renderTiers(); // adding several in a row keeps the categories
 }
-// The question form's extra categories ("Also in"): chips with ✕, plus a picker for one more (never the home category)
-let formAlso = [];
-function renderAlso() {
-  formAlso = [...new Set(formAlso)].filter(id => id && id !== qCat.value && catOf(id));
-  document.getElementById('qAlso').innerHTML = formAlso.map((id, i) => { const c = catOf(id);
-    return `<span class="chip" style="box-shadow: inset 4px 0 0 ${c.color}">${esc(catLabel(c))} <b onclick="formAlso.splice(${i}, 1); renderAlso()" title="Remove">✕</b></span>`; }).join('');
-  const sel = document.getElementById('qAlsoAdd');
-  sel.innerHTML = `<option value="">+ Add another category…</option>` + catOptions();
-  [...sel.querySelectorAll('option')].forEach(o => { if (o.value && (o.value === qCat.value || formAlso.includes(o.value))) o.disabled = true; });
+// The question form's categories: chips with ✕ plus a picker for one more. Every category counts the same; none means
+// Uncategorized. (They're stored as categoryId = the first one + also = the rest, which only the draw's balance reads.)
+let formCats = [];
+function renderFormCats() {
+  formCats = [...new Set(formCats)].filter(id => catOf(id));
+  document.getElementById('qCatList').innerHTML = formCats.map((id, i) => { const c = catOf(id);
+    return `<span class="chip" style="box-shadow: inset 4px 0 0 ${c.color}">${esc(catLabel(c))} <b onclick="formCats.splice(${i}, 1); renderFormCats()" title="Remove">✕</b></span>`; }).join('')
+    || '<span class="muted">Uncategorized</span>';
+  const sel = document.getElementById('qCatAdd');
+  sel.innerHTML = `<option value="">+ Add a category…</option>` + catOptions();
+  [...sel.querySelectorAll('option')].forEach(o => { if (formCats.includes(o.value)) o.disabled = true; });
   sel.value = '';
 }
 function editQuestion(id) {
   const q = data.questions.find(x => x.id === id); editingId = id;
-  qText.value = q.text; qAnswer.value = q.answer; qTier.value = q.tierId; qCat.value = q.categoryId || '';
-  formAlso = [...(q.also || [])]; renderAlso();
+  qText.value = q.text; qAnswer.value = q.answer; qTier.value = q.tierId;
+  formCats = qCats(q).filter(Boolean); renderFormCats();
   setFormMedia(q.media || null);
   [qW1, qW2, qW3, qW4, qW5].forEach((el, i) => el.value = q.wrong?.[i] || '');
   qFormTitle.textContent = 'Edit question'; qSaveBtn.textContent = 'Save changes'; qCancelBtn.style.display = '';
   window.scrollTo({ top: 0, behavior: 'smooth' }); qText.focus();
 }
-function resetQForm() {
+function resetQForm(keepCats = false) {
   editingId = null; [qText, qAnswer, qW1, qW2, qW3, qW4, qW5].forEach(el => el.value = ''); setFormMedia(null);
-  formAlso = []; renderAlso();
+  if (!keepCats) formCats = []; renderFormCats();
   qFormTitle.textContent = 'Add a question'; qSaveBtn.textContent = 'Add question'; qCancelBtn.style.display = 'none';
 }
 async function deleteQuestion(id) {
@@ -2505,9 +2510,16 @@ function toggleGroupOpen(g) {
   const o = openGroups(); o.has(g) ? o.delete(g) : o.add(g);
   roster.openGroups = [...o]; saveRoster(); renderCatPicker();
 }
+const openSections = () => new Set(roster.openSections ??= []);
+function toggleSectionOpen(sid) {
+  const o = openSections(); o.has(sid) ? o.delete(sid) : o.add(sid);
+  roster.openSections = [...o]; saveRoster(); renderCatPicker();
+}
+// Expand all opens every section (families stay as they were); pressed again, it folds every section and family
 function expandAllGroups() {
-  const all = [...new Set(data.categories.filter(c => c.group).map(c => c.group))], o = openGroups();
-  roster.openGroups = all.every(g => o.has(g)) ? [] : all; saveRoster(); renderCatPicker();
+  const all = SECTIONS.map(s => s.id), o = openSections();
+  if (all.every(id => o.has(id))) { roster.openSections = []; roster.openGroups = []; } else roster.openSections = all;
+  saveRoster(); renderCatPicker();
 }
 function renderCatPicker() {
   renderTierPicker();
@@ -2535,19 +2547,23 @@ function renderCatPicker() {
   };
   // Sections in their fixed order, each with its families A–Z; ungrouped categories go in More
   const inSection = s => groups.filter(g => sectionOf(g.cats[0].c).id === s.id), looseIn = s => loose.filter(e => sectionOf(e.c).id === s.id);
+  const openSec = openSections();
   // questions per section in one pass (a question in two sections counts in both, once each)
   const secOf = new Map(data.categories.map(c => [c.id, sectionOf(c).id])), perSec = new Map();
   for (const q of visibleQs()) for (const sid of new Set(qCats(q).map(id => secOf.get(id) ?? 'more'))) perSec.set(sid, (perSec.get(sid) || 0) + 1);
   document.getElementById('catPicker').innerHTML = SECTIONS.map(s => {
     const gs = inSection(s), ls = looseIn(s); if (!gs.length && !ls.length) return '';
     const cats = [...gs.flatMap(g => g.cats.map(x => x.c)), ...ls.map(e => e.c)], onCount = cats.filter(c => !off.includes(c.id)).length;
-    const qn = perSec.get(s.id) || 0;
-    return `<div class="catSection"><div class="catSectionHead"><b>${s.icon} ${esc(s.name)}</b>
+    const qn = perSec.get(s.id) || 0, isOpen = openSec.has(s.id), famsOn = gs.filter(g => g.cats.some(x => !off.includes(x.c.id))).length;
+    return `<div class="catSection ${isOpen ? 'open' : ''}"><div class="catSectionHead">
+        <button class="groupArrow ${isOpen ? 'isOpen' : ''}" onclick="toggleSectionOpen('${s.id}')" title="${isOpen ? 'Hide' : 'Show'} its families" aria-expanded="${isOpen}"></button>
+        <b class="secName" onclick="toggleSectionOpen('${s.id}')">${s.icon} ${esc(s.name)}</b>
+        <button class="groupMeta" onclick="toggleSectionOpen('${s.id}')">${gs.length ? (famsOn === gs.length ? `all ${gs.length} families` : `${famsOn} of ${gs.length} families`) : `${ls.length} categories`}</button>
         <button class="small catToggle ${onCount ? 'on' : ''}" style="--c:var(--accent)" onclick="toggleSection('${s.id}')" title="Turn the whole section on/off">${onCount === cats.length ? '✓ On' : onCount ? '◐ Partly on' : '✕ Off'} <small>${qn}</small></button></div>
-      ${gs.map(groupHtml).join('')}${ls.length ? `<div class="catGroup open"><div class="catGroupSubs" style="padding-left:0">${ls.map(e => chip(e.c, e.count, e.c.name)).join('')}</div></div>` : ''}</div>`;
+      ${isOpen ? gs.map(groupHtml).join('') + (ls.length ? `<div class="catGroup open"><div class="catGroupSubs" style="padding-left:0">${ls.map(e => chip(e.c, e.count, e.c.name)).join('')}</div></div>` : '') : ''}</div>`;
   }).join('');
   const pick = (id, second) => document.getElementById(id).classList.toggle('alt', second); // which of the two stacked labels shows
-  pick('expandAllBtn', groups.length && groups.every(g => open.has(g.group)));
+  pick('expandAllBtn', SECTIONS.every(s => openSec.has(s.id)));
   const cardOpen = !!roster.catsOpen, shownCats = top.flatMap(e => e.kind === 'group' ? e.cats.map(x => x.c) : [e.c]);
   const onCats = shownCats.filter(c => !off.includes(c.id)).length;
   document.getElementById('catCardBody').style.display = cardOpen ? '' : 'none';

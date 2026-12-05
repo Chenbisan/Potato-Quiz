@@ -1,5 +1,9 @@
 # What's new in Potato Quiz
 
+## 5.1.1 — 2026-12-05
+- **Sections fold up on the setup screen.** Each section starts closed. Tap it to see its families, or use Expand all.
+- **Edit Questions has one Categories field.** Add every category a question fits; they all count the same. A question with no categories is Uncategorized. The question list shows all of a question's categories.
+
 ## 5.1.0 — 2026-12-05
 - **Answers are shuffled fairly.** The right answer used to land on A or B about two thirds of the time. Now every letter is equally likely.
 - **Categories are grouped into sections:** 🎬 Screen, 🎮 Games, 📚 Books & Music, 🌍 Culture, 🔬 Science & Tech, 🏛️ History & Places, 🏥 Health, 🏠 Everyday Life and 🔞 After Dark. Each section can be turned on or off in one tap on the setup screen. This replaces the old "Turn culture off" button.
