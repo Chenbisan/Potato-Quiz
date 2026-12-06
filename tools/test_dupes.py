@@ -39,6 +39,17 @@ class TextRules(unittest.TestCase):
         self.assertTrue(dupes.is_candidate('oneway', 0.86, 0.85))
 
 
+class RuleReport(unittest.TestCase):
+    def test_counts_right_answers_per_action(self):
+        acts, sweep = dupes.rule_report([('mirror', 0.95, True), ('mirror', 0.92, False),
+                                         ('oneway', 0.88, False), ('oneway', 0.89, True), ('other', 0.95, True)])
+        self.assertEqual(acts['drop'], (1, 2))    # one of two automatic drops was a real duplicate
+        self.assertEqual(acts['keep'], (1, 2))    # one of two automatic keeps was really different
+        self.assertEqual(acts['review'], (0, 1))
+        t90 = next(r for r in sweep['mirror'] if r[0] == 0.90)
+        self.assertEqual(t90, (0.90, 2, 1, 0, 0))  # 2 mirrors at or above 0.90, 1 of them a duplicate; none below
+
+
 class Survivors(unittest.TestCase):
     def test_chain_goes_to_the_end(self):
         self.assertEqual(dupes.survivors({'a': 'b', 'b': 'c'}), {'a': 'c', 'b': 'c'})
@@ -58,9 +69,10 @@ class LedgerRoundTrip(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); t = self.tmp.name
-        self.saved = {k: getattr(dupes, k) for k in ('BANK', 'WORK', 'LEDGER', 'CHECKED')}
+        self.saved = {k: getattr(dupes, k) for k in ('BANK', 'WORK', 'LEDGER', 'CHECKED', 'LABELS')}
         dupes.BANK, dupes.WORK = os.path.join(t, 'questions.json'), os.path.join(t, 'work')
         dupes.LEDGER, dupes.CHECKED = os.path.join(t, 'reviewed.tsv'), os.path.join(t, 'checked.tsv')
+        dupes.LABELS = os.path.join(t, 'labels.jsonl')
         os.makedirs(dupes.WORK)
         qs = [q('q1', 'Who played Monk?', 'Tony Shalhoub', cat='cat_tv'),
               q('q2', 'Tony Shalhoub played which detective?', 'Adrian Monk', cat='cat_actors', also=['cat_tv']),
@@ -93,6 +105,18 @@ class LedgerRoundTrip(unittest.TestCase):
         self.assertEqual([ids['q2']['cat'], *ids['q2']['also']], ['cat_actors', 'cat_tv'])  # q1's category was already there
         self.assertEqual(set(dupes.load_checked()), {'q2', 'q3', 'q4'})
         self.assertEqual(list(dupes.load_ledger()), [('q2', 'q3')])  # applied duplicate cleared, decision kept
+        labels = dupes.read_jsonl(dupes.LABELS)  # history survives apply, with the removed question's text
+        self.assertEqual(sorted((r['a']['id'], r['b']['id'], r['label'], r['source']) for r in labels),
+                         [('q1', 'q2', 'duplicate', 'auto, checked'), ('q2', 'q3', 'different', 'review')])
+        removed = next(r for r in labels if r['a']['id'] == 'q1')
+        self.assertEqual(removed['a']['q'], 'Who played Monk?')
+
+    def test_labels_store_each_pair_once_latest_wins(self):
+        a, b = q('q1', 'x', 'X'), q('q2', 'y', 'Y')
+        self.assertEqual(dupes.add_labels([dupes.label_row(a, b, 'different', 'review')]), 1)
+        self.assertEqual(dupes.add_labels([dupes.label_row(b, a, 'duplicate', 'review')]), 0)
+        self.assertEqual([r['label'] for r in dupes.read_jsonl(dupes.LABELS)], ['duplicate'])
+        self.assertEqual(dupes.add_labels([dupes.label_row(a, q('q2', 'y edited', 'Y'), 'different', 'review')]), 1)
 
     def test_undecided_pairs_block_marking_checked(self):
         dupes.cmd_apply(types.SimpleNamespace())

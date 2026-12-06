@@ -19,14 +19,17 @@ A round, cheapest step first:
 Any time:
   uv run tools/dupes.py check drafts.json   which draft questions are already in the bank (before adding them)
   uv run tools/dupes.py similar "text"      the questions closest to one question
+  uv run tools/dupes.py eval                how well the automatic rules do on every pair decided so far
 
 Files (committed, except the cache and dedupe-work/):
   tools/dupes-checked.tsv   every question already compared with the whole bank, with a hash of its text then.
                             Edit a question and it counts as changed, so the next scan checks it again.
   tools/dupes-reviewed.tsv  every pair someone decided. "different" pairs are never reported again unless one of
                             the two questions changes; "duplicate" pairs wait there until `apply`.
+  tools/dupes-labels.jsonl  every decision ever recorded, with both questions' text, kept after `apply` removes
+                            the duplicate. `eval` re-measures the automatic rules on it; run it after each round.
 
-How pairs are sorted (measured on 1,845 pairs reviewers decided in December 2026):
+How pairs are sorted (measured on the pairs in dupes-labels.jsonl; `eval` shows the current numbers):
   exact        same question and answer                                    → drop, automatically
   mirror       each names the other's answer, similarity ≥ 0.88 (99%)       → drop, automatically
   same_answer  same answer, similarity ≥ 0.97 (100% duplicates)            → drop, automatically
@@ -42,6 +45,7 @@ TOOLS = os.path.join(ROOT, 'tools')
 CACHE = os.path.join(TOOLS, '.dupes-cache')
 LEDGER = os.path.join(TOOLS, 'dupes-reviewed.tsv')
 CHECKED = os.path.join(TOOLS, 'dupes-checked.tsv')
+LABELS = os.path.join(TOOLS, 'dupes-labels.jsonl')
 WORK = os.path.join(ROOT, 'dedupe-work')
 BANK = os.path.join(ROOT, 'questions.json')
 MODEL = 'BAAI/bge-small-en-v1.5'
@@ -54,6 +58,13 @@ AUTO_SAME = 0.97     # same answer and at least this similar: drop without revie
 ONEWAY_KEEP = 0.93   # one-way giveaway below this: keep both without review
 AUTO_MIRROR = 0.88   # mirrors below this go to review ("Which game has Boardwalk?" vs "Monopoly's priciest property?")
 MAX_CATS = 3         # a question can be in up to 3 categories
+
+# The duplicate rule reviewers follow. 1: a question naming the other's answer counted as a duplicate (first
+# cleanup round). 2: it only counts when both test the same fact (tools/DEDUPE.md). Labels record the rule.
+RULE = 2
+# `eval` warns when an automatic rule is right less often than this.
+TARGET_DROP = 0.97   # automatic drops must really be duplicates
+TARGET_KEEP = 0.85   # automatic keeps must really be different
 
 LEDGER_COLS = ['id_a', 'id_b', 'verdict', 'hash_a', 'hash_b', 'date', 'note']
 CHECKED_COLS = ['id', 'hash', 'date']
@@ -191,6 +202,45 @@ def still_valid(entry, byid):
     """A decision holds while both questions exist with the text they had when it was made."""
     a, b = byid.get(entry['id_a']), byid.get(entry['id_b'])
     return bool(a and b and a['_h'] == entry['hash_a'] and b['_h'] == entry['hash_b'])
+
+
+def label_row(a, b, verdict, source, rule=RULE, date=None):
+    """One decision, with the text of both questions, for dupes-labels.jsonl."""
+    x, y = (a, b) if a['id'] < b['id'] else (b, a)
+    side = lambda q: {'id': q['id'], 'q': q['q'], 'a': q['a']}
+    return {'a': side(x), 'b': side(y), 'label': verdict, 'rule': rule, 'source': source,
+            'date': date or datetime.date.today().isoformat()}
+
+
+def label_key(r):
+    return (r['a']['id'], r['b']['id'], r['a']['q'], r['a']['a'], r['b']['q'], r['b']['a'])
+
+
+def add_labels(rows):
+    """Append decisions to dupes-labels.jsonl; the same pair with the same text is stored once (latest wins)."""
+    old = read_jsonl(LABELS) if os.path.exists(LABELS) else []
+    merged = {label_key(r): r for r in old + rows}
+    with open(LABELS, 'w', encoding='utf-8') as fh:
+        fh.writelines(json.dumps(r, ensure_ascii=False) + '\n' for r in merged.values())
+    return len(merged) - len(old)
+
+
+def rule_report(pairs):
+    """pairs: (kind, score, is_duplicate). How each automatic action does, plus a threshold sweep per kind."""
+    acts = collections.defaultdict(lambda: [0, 0])  # action -> [right, total]
+    for kind, sc, dup in pairs:
+        act = action_of(kind, sc)
+        acts[act][1] += 1
+        acts[act][0] += (dup if act == 'drop' else (not dup) if act == 'keep' else 0)
+    sweep = {}
+    for kind in ('mirror', 'same_answer', 'oneway', 'other'):
+        rows = []
+        for t in (0.85, 0.88, 0.90, 0.93, 0.95, 0.97):
+            above = [dup for k, sc, dup in pairs if k == kind and sc >= t]
+            below = [dup for k, sc, dup in pairs if k == kind and sc < t]
+            rows.append((t, len(above), sum(above), len(below), sum(below)))
+        sweep[kind] = rows
+    return {a: tuple(v) for a, v in acts.items()}, sweep
 
 
 def survivors(dupes):
@@ -389,8 +439,9 @@ def cmd_record(args):
     for path in files:
         n = os.path.basename(path)[len('decisions_'):-len('.jsonl')]
         if validate(n): sys.exit(f'decisions_{n}.jsonl has problems; run `validate {n}`')
-    led, added = load_ledger(), collections.Counter()
+    led, added, labels = load_ledger(), collections.Counter(), []
     for path in files:
+        source = 'auto, checked' if path.endswith('decisions_auto.jsonl') else 'review'
         for d in read_jsonl(path):
             a, b = byid.get(d['a']), byid.get(d['b'])
             if not (a and b): continue  # removed since the scan
@@ -399,8 +450,10 @@ def cmd_record(args):
             else:
                 entry = ledger_entry(a, b, 'different', d.get('note', ''))
             led[pair_key(a['id'], b['id'])] = entry
+            labels.append(label_row(a, b, entry['verdict'], source))
             added[d['decision']] += 1
     save_ledger(led)
+    add_labels(labels)
     for path in files: os.replace(path, path + '.recorded')
     print(f"recorded {added['drop']} duplicate(s) and {added['keep_both']} different pair(s) from {len(files)} file(s)")
 
@@ -468,6 +521,32 @@ def cmd_check(args):
           f"{hits['different']} one-way match(es) that are probably fine")
 
 
+def cmd_eval(args):
+    if not os.path.exists(LABELS): sys.exit('no labels yet: they are written by `record`')
+    rows = read_jsonl(LABELS)
+    # Under rule 1 a one-way giveaway counted as a duplicate; those labels don't fit today's rule.
+    sides = [(prep(dict(r['a'])), prep(dict(r['b'])), r) for r in rows]
+    sides = [(a, b, r) for a, b, r in sides if args.all_rules or r.get('rule', RULE) >= RULE or kind_of(a, b) != 'oneway']
+    texts = sorted({text_of(q) for a, b, _ in sides for q in (a, b)})
+    m = embed(texts); vec = dict(zip(texts, m))
+    pairs = [(kind_of(a, b), float(vec[text_of(a)] @ vec[text_of(b)]), r['label'] == 'duplicate') for a, b, r in sides]
+    acts, sweep = rule_report(pairs)
+    n, dups = len(pairs), sum(p[2] for p in pairs)
+    print(f'{n} labelled pairs ({dups} duplicates, {n - dups} different)' +
+          ('' if args.all_rules else f'; {len(rows) - n} rule-1 one-way labels left out (--all-rules keeps them)'))
+    print('\nautomatic rules today:')
+    for act, target in (('drop', TARGET_DROP), ('keep', TARGET_KEEP)):
+        right, total = acts.get(act, (0, 0))
+        share = right / total if total else 1
+        warn = '' if share >= target else f'   ⚠ below the {target:.0%} target: raise the threshold (see below)'
+        print(f'  {act:6} {total:5} pairs ({total / n:.0%} of all), right {share:.1%}{warn}')
+    print(f"  review {acts.get('review', (0, 0))[1]:5} pairs ({acts.get('review', (0, 0))[1] / n:.0%} of all)")
+    print('\nshare that are duplicates, by kind and similarity (≥ threshold | below it):')
+    for kind, rows_ in sweep.items():
+        cells = [f'{t:.2f}: {d / a if a else 0:4.0%} of {a:<4}| {db / b if b else 0:4.0%} of {b:<4}' for t, a, d, b, db in rows_]
+        print(f'  {kind:11} ' + '\n              '.join(cells))
+
+
 def cmd_similar(args):
     import numpy as np
     qs = load_bank()['questions']; m = embed([text_of(q) for q in qs])
@@ -492,6 +571,8 @@ def main():
     sub.add_parser('record').set_defaults(fn=cmd_record)
     sub.add_parser('apply').set_defaults(fn=cmd_apply)
     s = sub.add_parser('check'); s.add_argument('file'); s.set_defaults(fn=cmd_check)
+    s = sub.add_parser('eval'); s.add_argument('--all-rules', action='store_true', help='include rule-1 one-way labels')
+    s.set_defaults(fn=cmd_eval)
     s = sub.add_parser('similar'); s.add_argument('text'); s.add_argument('-n', type=int, default=8); s.set_defaults(fn=cmd_similar)
     args = ap.parse_args()
     BANK, WORK = args.bank or BANK, args.work or WORK
