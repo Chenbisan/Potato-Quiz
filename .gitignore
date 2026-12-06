@@ -14,3 +14,6 @@ graph-src/
 *.pem
 *.local
 node_modules/
+# Embedding cache and output of tools/dupes.py (rebuilt locally)
+tools/.dupes-cache/
+dupes.tsv

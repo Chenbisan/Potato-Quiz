@@ -1,5 +1,9 @@
 # What's new in Potato Quiz
 
+## 5.2.1 — 2026-12-05
+- **Fewer repeat questions.** We removed about 900 questions that asked the same thing as another one, like "Who played Freddie Mercury in Bohemian Rhapsody?" next to "Rami Malek won an Oscar for playing whom?". The question that stays now also shows up in the removed one's categories.
+- **Fixed:** the Hodor question now asks about the HBO series, where his real name is Wylis. (In the books it's Walder.)
+
 ## 5.2.0 — 2026-12-05
 - **Questions now show up in every category they fit.** We went through all 52,000 questions. About 11,500 now belong to two or three categories: a Harry Potter film question is in Harry Potter and in Movies, a national dish is in its country and in Food, a villain is in Villains and in their franchise. Picking a category now draws from every question that fits it. About 290 questions also moved to a better category.
 
