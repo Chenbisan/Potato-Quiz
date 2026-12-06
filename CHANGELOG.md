@@ -1,5 +1,8 @@
 # What's new in Potato Quiz
 
+## 5.2.0 — 2026-12-05
+- **Questions now show up in every category they fit.** We went through all 52,000 questions. About 11,500 now belong to two or three categories: a Harry Potter film question is in Harry Potter and in Movies, a national dish is in its country and in Food, a villain is in Villains and in their franchise. Picking a category now draws from every question that fits it. About 290 questions also moved to a better category.
+
 ## 5.1.1 — 2026-12-05
 - **Sections fold up on the setup screen.** Each section starts closed. Tap it to see its families, or use Expand all.
 - **Edit Questions has one Categories field.** Add every category a question fits; they all count the same. A question with no categories is Uncategorized. The question list shows all of a question's categories.
