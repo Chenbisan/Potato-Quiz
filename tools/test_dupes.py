@@ -1,5 +1,8 @@
-"""Tests for tools/dupes.py that need no embedding model. Run: python3 -m unittest tools/test_dupes.py"""
+"""Tests for tools/dupes.py that need no embedding model. Run: python3 -m unittest tools/test_dupes.py
+(the vector tests need numpy and are skipped without it: uv run --with numpy python -m unittest tools/test_dupes.py)"""
 import json, os, sys, tempfile, types, unittest
+try: import numpy as np
+except ImportError: np = None
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dupes
 
@@ -173,11 +176,121 @@ class LedgerRoundTrip(unittest.TestCase):
         with contextlib.redirect_stdout(out): dupes.cmd_status(types.SimpleNamespace(hook=True))
         self.assertEqual(out.getvalue(), '')
 
+    def test_review_page_saves_drafts_then_the_batch(self):
+        pair = lambda a, b: json.dumps({'a': {'id': a}, 'b': {'id': b}}) + '\n'
+        self.write('pairs_3.jsonl', pair('q1', 'q2') + pair('q2', 'q3'))
+        keep = {'a': 'q2', 'b': 'q3', 'decision': 'keep_both'}
+        probs = dupes.save_review('3', [None, keep])
+        self.assertIn('draft', probs[0]); self.assertFalse(os.path.exists(os.path.join(dupes.WORK, 'decisions_3.jsonl')))
+        self.assertEqual(dupes.review_items('3')[1]['decision']['decision'], 'keep_both')  # the draft is reloaded
+        drop = {'a': 'q1', 'b': 'q2', 'decision': 'drop', 'drop': 'q1', 'note': 'actor ↔ role'}
+        self.assertEqual(dupes.save_review('3', [drop, keep]), [])
+        self.assertFalse(os.path.exists(os.path.join(dupes.WORK, 'decisions_3.jsonl.partial')))
+
+    def test_review_page_can_overrule_an_automatic_drop(self):
+        rows = [{'a': 'q1', 'b': 'q2', 'decision': 'drop', 'drop': 'q1', 'note': 'auto: mirror'},
+                {'a': 'q2', 'b': 'q3', 'decision': 'keep_both', 'note': 'auto: oneway'}]
+        self.write('decisions_auto.jsonl', ''.join(json.dumps(r) + '\n' for r in rows))
+        self.assertEqual([it['a']['id'] for it in dupes.review_items('auto')], ['q1'])  # only the drops are shown
+        self.assertEqual(dupes.save_review('auto', [{'a': 'q1', 'b': 'q2', 'decision': 'keep_both'}]), [])
+        saved = dupes.read_jsonl(os.path.join(dupes.WORK, 'decisions_auto.jsonl'))
+        self.assertEqual([r['decision'] for r in saved], ['keep_both', 'keep_both'])
+        self.assertNotIn('drop', saved[0])
+
     def test_save_bank_keeps_the_file_format(self):
         with open(dupes.BANK) as fh: before = fh.read()
         dupes.save_bank(dupes.load_bank())
         with open(dupes.BANK) as fh: self.assertEqual(fh.read(), before)
         self.assertTrue(before.startswith('{"version": 5,\n "questions": [\n{"id": "q1", "cat": "cat_tv", "tier"'))
+
+
+class Groups(unittest.TestCase):
+    def test_pair_groups_join_pairs_that_share_a_question(self):
+        groups = dupes.pair_groups([['a', 'b'], ['c', 'd'], ['b', 'e']])
+        self.assertEqual(sorted(sorted(map(tuple, g)) for g in groups), [[('a', 'b'), ('b', 'e')], [('c', 'd')]])
+
+    def test_loops_are_problems_and_contradictions_warnings(self):
+        drop = lambda a, b, g: {'a': a, 'b': b, 'decision': 'drop', 'drop': g, 'note': 'n'}
+        probs, _ = dupes.group_problems([drop('a', 'b', 'a'), drop('b', 'c', 'b'), drop('a', 'c', 'c')])
+        self.assertEqual(len(probs), 1); self.assertIn('loop', probs[0])
+        self.assertEqual(dupes.group_problems([drop('a', 'b', 'a'), drop('b', 'c', 'b')]), ([], []))  # a chain is fine
+        _, warns = dupes.group_problems([drop('a', 'b', 'a'), drop('c', 'b', 'c'), {'a': 'a', 'b': 'c', 'decision': 'keep_both'}])
+        self.assertEqual(len(warns), 1)
+
+    def test_keeper_prefers_unflagged_checked_and_more_categories(self):
+        a, b = q('a', 'x', 'X', also=['c2']), q('b', 'y', 'X')
+        self.assertEqual(dupes.pick_drop(a, b, {})['id'], 'b')                  # fewer categories goes
+        self.assertEqual(dupes.pick_drop(a, b, {}, flags={'a': 2})['id'], 'a')  # unless the other has player flags
+        checked = {'b': {'hash': b['_h']}}
+        self.assertEqual(dupes.pick_drop(a, b, checked)['id'], 'a')             # a checked question stays first
+
+
+@unittest.skipIf(np is None, 'needs numpy')
+class AnswerGroups(unittest.TestCase):
+    def vecs(self, rows):
+        m = np.array(rows, dtype=np.float32); return m / np.linalg.norm(m, axis=1, keepdims=True)
+
+    def test_same_answer_pairs_found_below_the_neighbour_threshold(self):
+        qs = [q('a', 'Which city hosts the Louvre?', 'Paris'), q('b', 'The Mona Lisa hangs in which capital?', 'Paris'),
+              q('c', 'Capital of Italy?', 'Rome')]
+        m = self.vecs([[1, 0, 0], [0.8, 0.6, 0], [0.95, 0.31, 0]])  # a-b 0.80: below MIN_NEW; a-c 0.95 but answers differ
+        got = {(qs[i]['id'], qs[j]['id'], via) for i, j, _, _, via in dupes.scan_pairs(m, qs, [0], 0.85, 0.75, k=1)}
+        self.assertEqual(got, {('a', 'c', 'neighbours'), ('a', 'b', 'answer')})
+        self.assertEqual(list(dupes.group_neighbours(m, qs, [0], 0.85)), [])  # below the group floor: nothing
+
+    def test_would_find_explains_how_a_scan_meets_a_labelled_pair(self):
+        bank = [q('k', 'Hepatitis A, B and C attack which organ?', 'Liver'), q('z', 'Bile is made where?', 'Liver')]
+        m = self.vecs([[1, 0, 0], [0, 1, 0]])
+        texts, groups = np.array([dupes.text_of(x) for x in bank]), dupes.answer_groups(bank)
+        a, b = q('x', 'Hepatitis is inflammation of which organ?', 'Liver'), bank[0]
+        va, vb = self.vecs([[0.8, 0, 0.6]])[0], m[0]
+        sim = float(va @ vb)
+        self.assertEqual(dupes.would_find(a, b, sim, (m, texts, groups, va, vb), 0.85, 0.75), 'answer')
+        self.assertIsNone(dupes.would_find(a, b, sim, (m, texts, groups, va, vb), 0.85, 0.9))
+
+
+@unittest.skipIf(np is None, 'needs numpy')
+class LearnedRules(unittest.TestCase):
+    def test_fit_and_cut_points(self):
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(400, 2)); y = X[:, 0] + 0.3 * rng.normal(size=400) > 0
+        params = dupes.fit_logistic(X, y)
+        self.assertGreater(params[2][0], 2 * abs(params[2][1]))         # it found the feature that matters
+        p = dupes.out_of_fold(X, y)
+        drop, keep = dupes.cut_points(p, y, 0.95, 0.95)
+        self.assertGreaterEqual(y[p >= drop].mean(), 0.95); self.assertGreaterEqual((~y[p <= keep]).mean(), 0.95)
+        self.assertLess(keep, drop)
+
+    def test_decide_uses_the_model_only_when_it_is_in_use(self):
+        a, b = q('a', 'Who played Monk?', 'Tony Shalhoub'), q('b', 'Which actor played Adrian Monk?', 'Tony Shalhoub')
+        n = len(dupes.FEATURES); w = np.zeros(n); w[dupes.FEATURES.index('reranker')] = 1.0
+        model = {'use': True, 'p_drop': 0.9, 'p_keep': 0.1,
+                 'params': (np.zeros(n), np.ones(n), w, 0.0)}
+        saved = dupes._model
+        try:
+            dupes._model = model
+            self.assertEqual(dupes.decide(a, b, 0.9, rr=5.0), 'drop')     # sigmoid(5) ≈ 0.99
+            self.assertEqual(dupes.decide(a, b, 0.9, rr=-5.0), 'keep')
+            self.assertEqual(dupes.decide(a, b, 0.9, rr=0.0), 'review')
+            self.assertTrue(dupes.wants_rerank('same_answer', 0.99))      # the model needs every pair's score
+            dupes.USE_MODEL = False
+            self.assertEqual(dupes.decide(a, b, 0.98, rr=-5.0), 'drop')   # hand rules: same answer at 0.98
+        finally:
+            dupes._model, dupes.USE_MODEL = saved, True
+
+
+class Flags(unittest.TestCase):
+    def test_parse_flag_issues_spots_repeat_notes(self):
+        row = lambda note: f'| 💬 Other | {note} | 🖥️ host | 5.3.0 | 2026-12-05 |'
+        head = '| Reason | Note from the player | From | Version | Date |\n|---|---|---|---|---|\n'
+        issues = [{'number': 7, 'body': head + row('we got this exact question twice') + '\n<!-- qid:seed_a -->',
+                   'comments': [{'body': '1 more flag:\n\n' + head + row('duplicate of the Monk one')}]},
+                  {'number': 8, 'body': head + row('answer is wrong') + '\n<!-- qid:seed_b -->', 'comments': []},
+                  {'number': 9, 'body': head + row('Same question as round 2') + '\n<!-- qid:seed_c -->'},
+                  {'number': 10, 'body': 'feedback without a question id'}]
+        counts, repeats = dupes.parse_flag_issues(issues)
+        self.assertEqual(counts, {'seed_a': 2, 'seed_b': 1, 'seed_c': 1})
+        self.assertEqual(repeats, {'seed_a': [7], 'seed_c': [9]})
 
 
 if __name__ == '__main__':

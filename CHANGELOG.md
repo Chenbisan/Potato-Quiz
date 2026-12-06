@@ -1,5 +1,10 @@
 # What's new in Potato Quiz
 
+## 5.4.0 — 2026-12-05
+- **Search your questions.** Edit Questions has a search box: type any words from a question or its answer. Capitals, accents and punctuation don't matter.
+- **"Already in the game?"** While you type a new question, the editor lists questions that look similar, so you can spot a repeat before adding it. If yours is very close to one already in the game, saving asks first. You can still save it.
+- **Find possible repeats.** A new "🔁 Possible repeats" filter lists your own questions that look like others. Importing a backup also tells you how many of its questions look like repeats.
+
 ## 5.3.0 — 2026-12-05
 - **No more giveaways within a game.** Some questions name the answer to another, like "Who played Black Widow?" and "In which film does Scarlett Johansson first play Black Widow?". The game now won't ask the second after the first in the same game.
 

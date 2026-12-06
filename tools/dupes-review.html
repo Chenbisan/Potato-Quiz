@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!-- Served by `uv run tools/dupes.py review [N|auto]`: decide duplicate pairs side by side. Every decision is saved at once. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potato Quiz duplicate review</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f5f2; --card: #fff; --ink: #1d1d1f; --mute: #6b6b70; --line: #ddd9d0;
+          --drop: #c0392b; --keep: #1e8449; --hint: #b9770e; --accent: #2e6fd8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #18181b; --card: #232327; --ink: #ececf0; --mute: #9a9aa3; --line: #3a3a40;
+            --drop: #ff7b6b; --keep: #5fd08a; --hint: #f0b44c; --accent: #7aa7ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; }
+  #progress { color: var(--mute); }
+  #bar { flex: 1 1 200px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; min-width: 120px; }
+  #bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--mute); margin-bottom: 12px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 16px; position: relative; }
+  .card.dropped { border-color: var(--drop); opacity: .7; }
+  .card.kept { border-color: var(--keep); }
+  .card .tag { position: absolute; top: -11px; left: 12px; background: var(--card); padding: 0 6px; font-size: 12px;
+               font-weight: 700; letter-spacing: .04em; }
+  .card.dropped .tag { color: var(--drop); }
+  .card.kept .tag { color: var(--keep); }
+  .key { font: 600 12px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  .q { font-size: 17px; font-weight: 600; margin: 4px 0 10px; }
+  .a { color: var(--keep); font-weight: 600; }
+  .wrong { color: var(--mute); margin-top: 6px; }
+  .small { color: var(--mute); font-size: 13px; margin-top: 10px; word-break: break-all; }
+  .hint { color: var(--hint); font-size: 13px; font-weight: 600; }
+  mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 10px; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+           color: var(--ink); cursor: pointer; }
+  button.on { outline: 2px solid var(--accent); }
+  #note { flex: 1 1 260px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+          background: var(--card); color: var(--ink); }
+  #status { min-height: 1.4em; color: var(--mute); }
+  #status.bad { color: var(--drop); }
+  .done { text-align: center; padding: 60px 0; color: var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duplicate review: <span id="title"></span></h1>
+  <span id="progress"></span>
+  <div id="bar"><div></div></div>
+  <button id="nextOpen" title="Jump to the next pair without a decision (N)">Next undecided <span class="key">N</span></button>
+</header>
+<main id="main"></main>
+<script>
+let items = [], at = 0, batch = '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const words = s => new Set(String(s).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []);
+// Words the two questions share are highlighted, so a reworded repeat stands out.
+const marked = (text, other) => esc(text).replace(/[\p{L}\p{N}]{4,}/gu, w => other.has(w.toLowerCase()) ? `<mark>${w}</mark>` : w);
+
+async function load() {
+  const r = await fetch('/data', { cache: 'no-store' }); const d = await r.json();
+  items = d.items; batch = d.batch;
+  document.getElementById('title').textContent = d.title;
+  at = Math.max(0, items.findIndex(it => !it.decision));
+  render();
+}
+
+function card(side, other, it, letter) {
+  const q = it[side], d = it.decision;
+  const state = !d ? '' : d.decision === 'keep_both' ? 'kept' : d.drop === q.id ? 'dropped' : 'kept';
+  const cats = [q.cat, ...(q.also || [])].join(', ');
+  const ow = words(it[other].q + ' ' + it[other].a);
+  return `<div class="card ${state}">
+    ${state ? `<span class="tag">${state === 'dropped' ? 'DROP' : 'KEEP'}</span>` : ''}
+    <div class="q">${marked(q.q, ow)}</div>
+    <div>Answer: <span class="a">${marked(q.a, ow)}</span></div>
+    ${q.wrong && q.wrong.length ? `<div class="wrong">Wrong: ${q.wrong.map(esc).join(' · ')}</div>` : ''}
+    ${it.keep_hint === q.id ? '<div class="hint">Suggested keeper for this group</div>' : ''}
+    <div class="small">${esc(q.id)} · ${esc(cats)} · ${esc(q.tier)}</div>
+    <div style="margin-top:12px"><button data-act="drop-${side}">Drop this one <span class="key">${letter}</span></button></div>
+  </div>`;
+}
+
+function render() {
+  const main = document.getElementById('main');
+  const n = items.filter(it => it.decision).length;
+  document.getElementById('progress').textContent = `${n} of ${items.length} decided`;
+  document.querySelector('#bar > div').style.width = (items.length ? 100 * n / items.length : 100) + '%';
+  if (!items.length) { main.innerHTML = '<div class="done">Nothing to review.</div>'; return; }
+  const it = items[at], d = it.decision;
+  const group = it.group_pairs ? `group ${it.group} (${it.group_pairs} pairs share questions: decide them together)` : '';
+  main.innerHTML = `
+    <div class="meta"><span>Pair <b>${at + 1}</b> of ${items.length}</span>
+      ${it.score != null ? `<span>similarity <b>${it.score}</b></span>` : ''}
+      ${it.kind ? `<span>${esc(it.kind)}</span>` : ''}
+      ${it.flag ? `<span>${esc(it.flag)}</span>` : ''}
+      ${it.player_flag ? '<span><b>a player flagged this as a repeat</b></span>' : ''}
+      ${group ? `<span>${group}</span>` : ''}</div>
+    <div class="pair">${card('a', 'b', it, 'A')}${card('b', 'a', it, 'B')}</div>
+    <div class="actions">
+      <button data-act="keep" class="${d && d.decision === 'keep_both' ? 'on' : ''}">Different facts: keep both <span class="key">D</span></button>
+      <input id="note" placeholder="Why it's a duplicate (saved with a drop)" value="${esc(d && d.note || '')}">
+      <button data-act="clear">Clear <span class="key">U</span></button>
+      <button data-act="prev">← Back</button><button data-act="next">Next →</button>
+    </div>
+    <div id="status"></div>`;
+  main.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+  document.getElementById('note').onchange = e => { if (d && d.decision === 'drop') { d.note = e.target.value; save(); } };
+}
+
+function decide(kind) {
+  const it = items[at];
+  if (kind === 'clear') it.decision = null;
+  else if (kind === 'keep') it.decision = { a: it.a.id, b: it.b.id, decision: 'keep_both' };
+  else {
+    const note = document.getElementById('note').value.trim() || 'same fact (checked on the review page)';
+    it.decision = { a: it.a.id, b: it.b.id, decision: 'drop', drop: it[kind.slice(-1)].id, note };
+  }
+  save();
+  if (kind !== 'clear' && at < items.length - 1) at++;
+  render();
+}
+
+function act(a) {
+  if (a === 'prev') { at = Math.max(0, at - 1); render(); }
+  else if (a === 'next') { at = Math.min(items.length - 1, at + 1); render(); }
+  else decide(a);
+}
+
+let saving = Promise.resolve();
+function save() {
+  const body = JSON.stringify({ decisions: items.map(it => it.decision) });
+  saving = saving.then(() => fetch('/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }))
+    .then(r => r.json()).then(r => {
+      const el = document.getElementById('status'); if (!el) return;
+      const bad = r.problems.length && !/saved as a draft/.test(r.problems[0]);
+      el.className = bad ? 'bad' : '';
+      el.textContent = r.problems.length ? r.problems.slice(0, 3).join(' · ') : 'Saved. Every pair is decided and the file checks out.';
+    }).catch(e => { const el = document.getElementById('status'); if (el) { el.className = 'bad'; el.textContent = 'Not saved: ' + e.message; } });
+}
+
+document.getElementById('nextOpen').onclick = () => {
+  const i = items.findIndex((it, i) => i > at && !it.decision), j = items.findIndex(it => !it.decision);
+  at = i >= 0 ? i : j >= 0 ? j : at; render();
+};
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const map = { a: 'drop-a', b: 'drop-b', d: 'keep', u: 'clear', arrowleft: 'prev', arrowright: 'next' };
+  if (k === 'n') document.getElementById('nextOpen').click();
+  else if (map[k]) { e.preventDefault(); act(map[k]); }
+});
+load();
+</script>
+</body>
+</html>

@@ -81,6 +81,14 @@
   .muted { color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .chip { background: var(--panel2); padding: 6px 12px; border-radius: 999px; display: flex; gap: 8px; align-items: center; }
+  .similarBox { margin-top: 14px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; }
+  .similarBox:empty { display: none; }
+  .similarBox ul { margin: 6px 0 0; padding-left: 18px; }
+  .similarBox li { margin: 4px 0; }
+  .similarBox .tag { font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; white-space: nowrap; }
+  .similarBox .tag.close { background: var(--bad); color: #111; }
+  .similarBox .tag.same { background: var(--panel2); color: var(--text); }
+  #qSearch { min-width: 220px; }
   .chip b { cursor: pointer; color: var(--bad); }
   .chip.recent { cursor: pointer; border: 1px dashed var(--line); background: transparent; }
   .chip.recent:hover { background: var(--panel2); border-color: var(--accent); }
@@ -846,9 +854,10 @@
     <div class="card">
       <h3 style="margin-top:0" id="qFormTitle">Add a question</h3>
       <label>Question</label>
-      <textarea id="qText" placeholder="e.g. What year was our company founded?"></textarea>
+      <textarea id="qText" placeholder="e.g. What year was our company founded?" oninput="similarSoon()"></textarea>
       <label>Correct answer</label>
-      <input id="qAnswer" style="width:100%" placeholder="e.g. 2012">
+      <input id="qAnswer" style="width:100%" placeholder="e.g. 2012" oninput="similarSoon()">
+      <div id="qSimilar" class="similarBox" aria-live="polite"></div>
       <label>Wrong options (optional — fill these to make it multiple choice)</label>
       <div class="row">
         <input id="qW1" placeholder="Wrong option 1" style="flex:1">
@@ -883,10 +892,12 @@
       <div class="row" style="justify-content:space-between">
         <h3 style="margin:0">Question bank (<span id="qCount">0</span>)</h3>
         <div class="row">
+          <input id="qSearch" type="search" placeholder="🔍 Search questions and answers" oninput="searchSoon()" aria-label="Search questions and answers">
           <select id="qFilter" onchange="renderQuestions()"></select>
           <select id="qTypeFilter" onchange="renderQuestions()"><option value="">All question types</option>
             <option value="mc">☑️ Multiple choice</option><option value="open">✍️ Open answer (no choices)</option>
-            <option value="image">🖼️ Picture</option><option value="audio">🎵 Audio clip</option><option value="nomedia">No picture or audio</option></select>
+            <option value="image">🖼️ Picture</option><option value="audio">🎵 Audio clip</option><option value="nomedia">No picture or audio</option>
+            <option value="repeats">🔁 Possible repeats (your own questions)</option></select>
           <select id="qCatFilter" onchange="renderQuestions()"></select>
         </div>
       </div>
@@ -1209,7 +1220,7 @@
 <script>
 // ---------- Storage ----------
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION = '5.3.0';
+const APP_VERSION = '5.4.0';
 const CHANGELOG_URL = 'https://github.com/Chenbisan/Potato-Quiz/blob/main/CHANGELOG.md';
 const KEY = 'potatoQuizData_v1';
 // One-time move of anything saved before the app was renamed from "Team Quiz"
@@ -2191,6 +2202,8 @@ async function importData(input) {
     if (Array.isArray(d.categories)) for (const c of DEFAULT.categories) if (!d.categories.some(x => x?.id === c.id)) d.categories.push(structuredClone(c));
     // Build and check everything first: nothing is replaced unless the whole file is good
     const next = upgrade(cleanImported(d));
+    const repeats = next.questions.filter(q => isOwnQuestion(q) && likelyRepeat(q.text, q.answer, { skip: q, questions: next.questions })).length;
+    if (repeats) note += `<br><br><b>${repeats}</b> of the file's own questions look like repeats of others. After importing, find them in Edit Questions under "🔁 Possible repeats".`;
     if (!await ask(`Your current questions will be replaced with the <b>${next.questions.length}</b> questions in this file.${note}`, { title: 'Import questions?', icon: '📥', ok: 'Replace questions', danger: true })) return;
     const blobs = [];
     for (const [id, url] of Object.entries(files)) if (SAFE_ID.test(id) && /^data:(image|audio)\//.test(url)) blobs.push([id, await (await fetch(url)).blob()]); // only embedded files, never links
@@ -2200,6 +2213,83 @@ async function importData(input) {
   } catch (e) { notice(esc(e.message), { title: 'Import failed', icon: '⚠️' }); }
   finally { input.value = ''; }
 }
+
+// ---------- Finding repeats ----------
+// The editor's search and its "already in the game?" check. Text is cleaned the way tools/dupes.py does it (case,
+// accents, quotes, brackets and a leading "the" ignored; little words dropped; endings trimmed), so the game and the
+// bank's duplicate tool agree on what counts as the same. Matching is by shared words, weighted so rare words count
+// more, plus the answer: no download needed. Tuned on the tool's 1,802 labelled pairs: the real repeat is in the top 5
+// listed 99% of the time; the save warning catches 59% of repeats while asking on only 2.4% of ordinary questions.
+const REPEAT_STOP = new Set('a an and are as at be by for from has have in into is it its of on or that the their this to was were what which who whom whose with'.split(' '));
+const REPEAT_SHOW = 0.3;      // listed under the form from this score on
+const REPEAT_WARN = 0.7;      // saving asks first when a question with another answer scores this much…
+const REPEAT_WARN_SAME = 0.4; // …or one with the same answer is this alike in its wording alone (a shared answer
+                              // like "1969" says nothing about whether the questions match)
+function normText(s) {
+  s = String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+  s = s.replace(/\(.*?\)|["“”‘’'.,!?]/g, ' ').trim().replace(/^(the|a|an) /, '');
+  return s.split(/\s+/).filter(Boolean).join(' ');
+}
+function stemWord(w) {
+  for (const end of ['ing', 'ed', 'es', 's']) if (w.endsWith(end) && w.length - end.length >= 3) return w.slice(0, -end.length);
+  return w;
+}
+function contentWords(s) {
+  return new Set((normText(s).match(/[\p{L}\p{N}]+/gu) || []).filter(w => !REPEAT_STOP.has(w) && (w.length > 2 || /^\d+$/.test(w))).map(stemWord));
+}
+// Built on first use and rebuilt when the questions change: words -> questions, answers -> questions, word weights.
+let repeatIdx = null;
+function repeatIndex(questions = data.questions) {
+  if (repeatIdx?.src === questions && repeatIdx.n === questions.length && repeatIdx.rev === repeatRev) return repeatIdx;
+  const post = new Map(), byAns = new Map(), info = new Map();
+  for (const q of questions) {
+    const qwords = contentWords(q.text), words = new Set([...qwords, ...contentWords(q.answer)]), ans = normText(q.answer);
+    info.set(q, { words, ans, qwords });
+    for (const w of words) (post.get(w) ?? post.set(w, []).get(w)).push(q);
+    if (ans) (byAns.get(ans) ?? byAns.set(ans, []).get(ans)).push(q);
+  }
+  const idf = w => Math.log(1 + questions.length / (post.get(w)?.length || 1));
+  const norm = words => Math.sqrt([...words].reduce((s, w) => s + idf(w) ** 2, 0)) || 1;
+  for (const v of info.values()) { v.norm = norm(v.words); v.qnorm = norm(v.qwords); }
+  return repeatIdx = { src: questions, n: questions.length, rev: repeatRev, post, byAns, info, idf };
+}
+let repeatRev = 0; // bumped when a question's text changes in place
+// The questions most like (text, answer): [{ q, score 0–1, sameAnswer, wording 0–1 }], best first. wording compares
+// the questions alone, for same-answer matches. skip: a question to leave out.
+function similarQuestions(text, answer, { skip = null, limit = 5, questions } = {}) {
+  const idx = repeatIndex(questions), words = contentWords(text + ' ' + answer), ans = normText(answer);
+  if (!words.size && !ans) return [];
+  const norm = ws => Math.sqrt([...ws].reduce((s, w) => s + idx.idf(w) ** 2, 0)) || 1;
+  const qn = norm(words), qwords = contentWords(text), qwn = norm(qwords);
+  const shared = new Map();
+  for (const w of words) {
+    const list = idx.post.get(w) || [];
+    if (list.length > idx.n / 20) continue; // a word in over 5% of questions says little and costs a lot
+    const wt = idx.idf(w) ** 2;
+    for (const q of list) shared.set(q, (shared.get(q) || 0) + wt);
+  }
+  for (const q of idx.byAns.get(ans) || []) if (!shared.has(q)) shared.set(q, 0);
+  const out = [];
+  for (const [q, s] of shared) {
+    if (q === skip) continue;
+    const inf = idx.info.get(q), sameAnswer = !!ans && inf.ans === ans;
+    out.push({ q, sameAnswer, score: Math.min(1, s / (qn * inf.norm)) });
+  }
+  out.sort((a, b) => b.score - a.score).splice(limit);
+  for (const m of out) if (m.sameAnswer) {
+    const inf = idx.info.get(m.q); let s = 0;
+    for (const w of qwords) if (inf.qwords.has(w)) s += idx.idf(w) ** 2;
+    m.wording = Math.min(1, s / (qwn * inf.qnorm));
+  }
+  return out;
+}
+// Is this a likely repeat? The best match worth warning about, or null.
+function likelyRepeat(text, answer, opts) {
+  const exact = normText(text);
+  return similarQuestions(text, answer, { limit: 10, ...opts }).find(m => m.sameAnswer
+    ? normText(m.q.text) === exact || m.wording >= REPEAT_WARN_SAME : m.score >= REPEAT_WARN) || null;
+}
+const isOwnQuestion = q => !(bankSig ??= new Map(seedQuestions().map(({ since, ...x }) => [x.id, qSig(x)]))).has(q.id);
 
 // ---------- Editor ----------
 let editingId = null;
@@ -2228,6 +2318,7 @@ function renderEditor() {
   // Open on Uncategorized the first time: quick to load, and shows questions that still need a category
   if (!catFilterSet) { document.getElementById('qCatFilter').value = ''; catFilterSet = true; }
   renderQuestions(); renderTiers(); renderCats();
+  (window.requestIdleCallback || setTimeout)(() => repeatIndex()); // ready before the first keystroke in the form
 }
 let catFilterSet = false;
 let qSort = { key: null, dir: -1 }; // question list sort by 'seen'; dir 1 = ascending, -1 = descending
@@ -2239,8 +2330,11 @@ function renderQuestions() {
   const f = document.getElementById('qFilter').value, cf = document.getElementById('qCatFilter').value, tf = document.getElementById('qTypeFilter').value;
   const inCat = cf === '*' ? () => true : choiceMatch(cf);
   const isMC = q => (q.wrong || []).some(Boolean);
-  const ofType = { '': () => true, mc: isMC, open: q => !isMC(q), image: q => q.media?.type === 'image', audio: q => q.media?.type === 'audio', nomedia: q => !q.media }[tf];
-  const list = data.questions.filter(q => (!f || q.tierId === f) && inCat(q) && ofType(q));
+  const ofType = { '': () => true, mc: isMC, open: q => !isMC(q), image: q => q.media?.type === 'image', audio: q => q.media?.type === 'audio', nomedia: q => !q.media,
+    repeats: q => isOwnQuestion(q) && !!likelyRepeat(q.text, q.answer, { skip: q }) }[tf];
+  const terms = normText(document.getElementById('qSearch').value).split(' ').filter(Boolean);
+  const found = q => terms.every(t => searchText(q).includes(t));
+  const list = data.questions.filter(q => (!f || q.tierId === f) && inCat(q) && (!terms.length || found(q)) && ofType(q));
   if (qSort.key) {
     list.sort((a, b) => qSort.dir * (seenCount(a.id) - seenCount(b.id)));
   }
@@ -2258,9 +2352,35 @@ function renderQuestions() {
       <td>${seenCount(q.id)}</td>
       <td style="white-space:nowrap"><button class="small" onclick="editQuestion('${q.id}')">Edit</button>
       <button class="small bad" onclick="deleteQuestion('${q.id}')">Delete</button></td></tr>`;
-  }).join('') || `<tr><td colspan="6" class="muted">${cf === '' && !tf
-      ? 'No uncategorized questions — every question has a category. Pick a category above to browse.'
+  }).join('') || `<tr><td colspan="6" class="muted">${terms.length
+      ? `No questions match your search here.${cf !== '*' ? ' <button class="small" onclick="searchEverywhere()">Search all categories</button>' : ''}`
+      : tf === 'repeats' ? 'None of your own questions look like repeats.'
+      : cf === '' && !tf ? 'No uncategorized questions — every question has a category. Pick a category above to browse.'
       : 'No questions here yet — add one above.'}</td></tr>`;
+}
+// Search: every typed word must appear in the question or its answer, ignoring case, accents and punctuation
+const searchCache = new WeakMap();
+function searchText(q) {
+  const c = searchCache.get(q), key = q.text + '\u0000' + q.answer;
+  if (c?.key === key) return c.text;
+  const text = normText(key); searchCache.set(q, { key, text }); return text;
+}
+let searchTimer = 0;
+function searchSoon() { clearTimeout(searchTimer); searchTimer = setTimeout(renderQuestions, 150); }
+function searchEverywhere() { document.getElementById('qCatFilter').value = '*'; document.getElementById('qFilter').value = ''; renderQuestions(); }
+// Under the form: questions already in the game that look like the one being typed
+let similarTimer = 0;
+function similarSoon() { clearTimeout(similarTimer); similarTimer = setTimeout(renderSimilar, 200); }
+function renderSimilar() {
+  const box = document.getElementById('qSimilar'), text = qText.value.trim(), answer = qAnswer.value.trim();
+  if (text.length < 8) { box.innerHTML = ''; return; }
+  const self = editingId ? data.questions.find(x => x.id === editingId) : null;
+  const warn = likelyRepeat(text, answer, { skip: self });
+  const list = similarQuestions(text, answer, { skip: self }).filter(m => m.score >= REPEAT_SHOW || m.q === warn?.q);
+  if (warn && !list.some(m => m.q === warn.q)) list.unshift(warn);
+  box.innerHTML = list.length ? `<b>Already in the game?</b> <span class="muted">These look similar:</span><ul>${list.map(m =>
+    `<li>${esc(m.q.text)} → <b>${esc(m.q.answer)}</b>${m.q === warn?.q ? '<span class="tag close">Very close</span>' : ''}${m.sameAnswer ? '<span class="tag same">Same answer</span>' : ''}</li>`).join('')}</ul>`
+    : '<span class="muted">No similar questions found.</span>';
 }
 // Media attached in the form: { type, name, id } for an already-saved file, or { type, name, blob } for a new one
 let formMedia = null;
@@ -2283,7 +2403,13 @@ async function saveQuestion() {
   const text = qText.value.trim(), answer = qAnswer.value.trim();
   if (!text || !answer) return notice('Please enter both a question and an answer.', { title: 'Almost there', icon: '✏️' });
   if (!data.tiers.length) return notice('Create a difficulty tier first.', { title: 'No difficulty tiers', icon: '🎚️' });
-  const old = editingId ? data.questions.find(x => x.id === editingId).media : null;
+  const self = editingId ? data.questions.find(x => x.id === editingId) : null;
+  if (!self || self.text !== text || self.answer !== answer) { // only new wording is checked: recategorizing never asks
+    const rep = likelyRepeat(text, answer, { skip: self });
+    if (rep && !await ask(`This looks a lot like a question already in the game:<br><br><b>${esc(rep.q.text)}</b> → ${esc(rep.q.answer)}<br><br>Players could get both in one game. Save yours anyway?`,
+      { title: 'Possible repeat', icon: '🔁', ok: 'Save anyway' })) return;
+  }
+  const old = self ? self.media : null;
   let media = null;
   if (formMedia?.blob) {
     media = { id: uid(), type: formMedia.type, name: formMedia.name };
@@ -2293,7 +2419,7 @@ async function saveQuestion() {
   if (old && old.id !== media?.id) mediaDel(old.id);
   const [home = '', ...also] = formCats;
   const q = { text, answer, media, tierId: qTier.value, categoryId: home, also: also.length ? also : undefined, wrong: [qW1, qW2, qW3, qW4, qW5].map(el => el.value.trim()).filter(Boolean) };
-  if (editingId) { const e = data.questions.find(x => x.id === editingId); Object.assign(e, q); if (!e.also) delete e.also; }
+  if (editingId) { const e = data.questions.find(x => x.id === editingId); Object.assign(e, q); if (!e.also) delete e.also; repeatRev++; }
   else { if (!q.also) delete q.also; data.questions.push({ id: uid(), ...q }); }
   const added = !editingId;
   save(); toast(added ? 'Question added' : 'Question updated'); resetQForm(added); renderQuestions(); renderTiers(); // adding several in a row keeps the categories
@@ -2317,13 +2443,13 @@ function editQuestion(id) {
   formCats = qCats(q).filter(Boolean); renderFormCats();
   setFormMedia(q.media || null);
   [qW1, qW2, qW3, qW4, qW5].forEach((el, i) => el.value = q.wrong?.[i] || '');
-  qFormTitle.textContent = 'Edit question'; qSaveBtn.textContent = 'Save changes'; qCancelBtn.style.display = '';
+  qFormTitle.textContent = 'Edit question'; qSaveBtn.textContent = 'Save changes'; qCancelBtn.style.display = ''; renderSimilar();
   window.scrollTo({ top: 0, behavior: 'smooth' }); qText.focus();
 }
 function resetQForm(keepCats = false) {
   editingId = null; [qText, qAnswer, qW1, qW2, qW3, qW4, qW5].forEach(el => el.value = ''); setFormMedia(null);
   if (!keepCats) formCats = []; renderFormCats();
-  qFormTitle.textContent = 'Add a question'; qSaveBtn.textContent = 'Add question'; qCancelBtn.style.display = 'none';
+  qFormTitle.textContent = 'Add a question'; qSaveBtn.textContent = 'Add question'; qCancelBtn.style.display = 'none'; renderSimilar();
 }
 async function deleteQuestion(id) {
   if (!await ask("This question will be removed from your game.", { title: 'Delete this question?', icon: '🗑️', ok: 'Delete', danger: true })) return;
