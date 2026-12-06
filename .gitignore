@@ -17,3 +17,5 @@ node_modules/
 # Embedding cache and working folder of tools/dupes.py (local only)
 tools/.dupes-cache/
 dedupe-work/
+# Working folder of tools/facts.py (local only)
+facts-work/

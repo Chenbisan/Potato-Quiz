@@ -33,6 +33,21 @@ class TextRules(unittest.TestCase):
         self.assertEqual(dupes.action_of('oneway', 0.95), 'review')
         self.assertEqual(dupes.action_of('other', 0.99), 'review')
 
+    def test_loose_mirror_goes_to_review(self):
+        tito = q('t', 'In 2001, which American businessman became the first paying space tourist?', 'Dennis Tito')
+        other = q('u', 'In 2001, Dennis Tito became the first person to do what?', 'Pay to visit space as a tourist')
+        self.assertEqual(dupes.kind_of(tito, other), 'loose_mirror')
+        self.assertEqual(dupes.action_of('loose_mirror', 0.99), 'review')
+        dupes.FUZZY = False
+        try: self.assertEqual(dupes.kind_of(tito, other), 'oneway')
+        finally: dupes.FUZZY = True
+
+    def test_reranker_only_ever_keeps(self):
+        self.assertEqual(dupes.action_of('same_answer', 0.92, rerank=0.1), 'keep')
+        self.assertEqual(dupes.action_of('same_answer', 0.92, rerank=5.0), 'review')  # never a drop
+        self.assertEqual(dupes.action_of('mirror', 0.95, rerank=0.1), 'drop')         # rules decided first
+        self.assertTrue(dupes.needs_rerank('other', 0.95)); self.assertFalse(dupes.needs_rerank('mirror', 0.95))
+
     def test_candidates_need_related_answers_below_any(self):
         self.assertFalse(dupes.is_candidate('other', 0.91, 0.90))
         self.assertTrue(dupes.is_candidate('other', 0.94, 0.90))
@@ -135,6 +150,28 @@ class LedgerRoundTrip(unittest.TestCase):
         self.assertTrue(any('ids must be' in p for p in dupes.validate('2')))
         self.write('decisions_2.jsonl', json.dumps({'a': 'q1', 'b': 'q2', 'decision': 'drop', 'drop': 'q1'}) + '\n')
         self.assertTrue(any('note' in p for p in dupes.validate('2')))
+
+    def test_related_pairs_only_giveaways_judged_different(self):
+        bank = dupes.load_bank(); ids = {x['id']: x for x in bank['questions']}
+        led = {('q1', 'q4'): dupes.ledger_entry(ids['q1'], ids['q4'], 'different', ''),   # unrelated answers
+               ('q2', 'q3'): dupes.ledger_entry(ids['q2'], ids['q3'], 'different', '')}   # same answer, no giveaway
+        mon = dupes.prep({'id': 'q5', 'cat': 'c', 'tier': 't1', 'q': 'Which detective did Tony Shalhoub play?', 'a': 'Monk'})
+        bank['questions'].append(mon)
+        led[('q1', 'q5')] = dupes.ledger_entry(ids['q1'], mon, 'different', '')        # each names the other's answer
+        self.assertEqual(dupes.related_pairs(bank, led), [['q1', 'q5']])
+        bank['related'] = [['q1', 'q5']]; dupes.save_bank(bank)
+        self.assertEqual(dupes.load_bank()['related'], [['q1', 'q5']])                  # survives a save
+
+    def test_hook_status_is_quiet_when_all_checked(self):
+        import io, contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): dupes.cmd_status(types.SimpleNamespace(hook=True))
+        self.assertIn('4 new', out.getvalue())
+        bank = dupes.load_bank()
+        dupes.save_checked({x['id']: {'id': x['id'], 'hash': x['_h'], 'date': 'd'} for x in bank['questions']})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): dupes.cmd_status(types.SimpleNamespace(hook=True))
+        self.assertEqual(out.getvalue(), '')
 
     def test_save_bank_keeps_the_file_format(self):
         with open(dupes.BANK) as fh: before = fh.read()

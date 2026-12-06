@@ -1209,7 +1209,7 @@
 <script>
 // ---------- Storage ----------
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION = '5.2.1';
+const APP_VERSION = '5.3.0';
 const CHANGELOG_URL = 'https://github.com/Chenbisan/Potato-Quiz/blob/main/CHANGELOG.md';
 const KEY = 'potatoQuizData_v1';
 // One-time move of anything saved before the app was renamed from "Team Quiz"
@@ -1520,6 +1520,19 @@ const SEED_RETIER = {"actors":"11,81,98,112,113,114,115,116,117,118,121,122,124,
 // The starter bank lives in questions.json (loaded at startup). Each entry: id, cat, tier, q, a, wrong[], since.
 // "since" = bank version that added it (only used to upgrade old full saves); new entries can leave it out.
 let BANK = [];
+// questions.json "related": pairs of ids where one question names the other's answer while asking something else.
+// Both stay in the bank, but draw() won't ask one after the other in the same game. Written by tools/dupes.py related.
+let RELATED = new Map(); // id -> [ids related to it]
+function relatedMap(pairs) {
+  const m = new Map();
+  for (const p of Array.isArray(pairs) ? pairs : []) {
+    const [a, b] = Array.isArray(p) ? p : [];
+    if (typeof a !== 'string' || typeof b !== 'string') continue;
+    (m.get(a) ?? m.set(a, []).get(a)).push(b);
+    (m.get(b) ?? m.set(b, []).get(b)).push(a);
+  }
+  return m;
+}
 // Impossible: a special tier outside the difficulty ranking. Its questions show up in the editor but never in normal play
 // (no points, no Random/Hard Lock/Exodia); they're reserved for special interactions and rewards.
 const IMPOSSIBLE_TIER = { id: 'impossible', name: 'Impossible', points: 0, color: '#7a6a9e' };
@@ -4468,6 +4481,10 @@ function draw(kind, id, gamble = false) {
     pool = gameQs().filter(match);
     toast('All of these questions used — reshuffling');
   }
+  { // skip questions whose answer a question already asked this game gave away (unless nothing else is left)
+    const clear = pool.filter(q => !RELATED.get(q.id)?.some(r => used.has(r)));
+    if (clear.length) pool = clear;
+  }
   const q = pickQuestion(pool, kind === 'cat' ? id : kind === 'lock' ? players[turn]?.catLock?.id ?? null : null);
   stats.seen[q.id] = seenCount(q.id) + 1; saveStats();
   catsThisGame[q.categoryId || ''] = (catsThisGame[q.categoryId || ''] || 0) + 1; famsThisGame[famOf(q)] = (famsThisGame[famOf(q)] || 0) + 1;
@@ -5306,7 +5323,7 @@ async function start() {
     const r = await fetch(`questions.json?v=${APP_VERSION}`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const bank = await r.json();
-    BANK = bank.questions; SEED_VERSION = bank.version ?? SEED_VERSION;
+    BANK = bank.questions; SEED_VERSION = bank.version ?? SEED_VERSION; RELATED = relatedMap(bank.related);
   } catch (e) {
     document.body.innerHTML = `<div class="card" style="max-width:560px;margin:60px auto;text-align:center">
       <h2>🥔 Couldn't load the questions</h2><p class="muted">The question bank (questions.json) didn't load: ${esc(e.message)}.

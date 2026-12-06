@@ -1,5 +1,8 @@
 # What's new in Potato Quiz
 
+## 5.3.0 — 2026-12-05
+- **No more giveaways within a game.** Some questions name the answer to another, like "Who played Black Widow?" and "In which film does Scarlett Johansson first play Black Widow?". The game now won't ask the second after the first in the same game.
+
 ## 5.2.1 — 2026-12-05
 - **Fewer repeat questions.** We removed about 900 questions that asked the same thing as another one, like "Who played Freddie Mercury in Bohemian Rhapsody?" next to "Rami Malek won an Oscar for playing whom?". The question that stays now also shows up in the removed one's categories.
 - **Fixed:** the Hodor question now asks about the HBO series, where his real name is Wylis. (In the books it's Walder.)
