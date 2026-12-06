@@ -1,0 +1,123 @@
+"""Tests for tools/dupes.py that need no embedding model. Run: python3 -m unittest tools/test_dupes.py"""
+import json, os, sys, tempfile, types, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dupes
+
+
+def q(i, text, ans, cat='cat_x', also=None):
+    d = {'id': i, 'cat': cat, 'tier': 't1', 'q': text, 'a': ans, 'wrong': ['w1', 'w2', 'w3']}
+    if also: d['also'] = also
+    return dupes.prep(d)
+
+
+class TextRules(unittest.TestCase):
+    def test_norm_ignores_case_accents_quotes_and_article(self):
+        self.assertEqual(dupes.norm('The “Beatles”'), dupes.norm('beatles'))
+        self.assertEqual(dupes.norm('Pokémon (anime)'), 'pokemon')
+
+    def test_kinds(self):
+        malek = q('a', 'Who played Freddie Mercury in "Bohemian Rhapsody"?', 'Rami Malek')
+        self.assertEqual(dupes.kind_of(malek, q('b', 'Which actor won an Oscar as Freddie Mercury?', 'Rami Malek')), 'same_answer')
+        self.assertEqual(dupes.kind_of(malek, q('c', 'Rami Malek won an Oscar for playing whom?', 'Freddie Mercury')), 'mirror')
+        oscar = q('o', 'Who won Best Actor at the 2019 Oscars?', 'Rami Malek')
+        self.assertEqual(dupes.kind_of(oscar, q('d', 'Which 2018 film starred Rami Malek?', 'Bohemian Rhapsody')), 'oneway')
+        self.assertEqual(dupes.kind_of(malek, q('e', 'Who sang "Bohemian Rhapsody"?', 'Queen')), 'other')
+        self.assertEqual(dupes.kind_of(malek, q('f', malek['q'].upper(), 'rami malek')), 'exact')
+
+    def test_actions(self):
+        self.assertEqual(dupes.action_of('mirror', 0.90), 'drop')
+        self.assertEqual(dupes.action_of('mirror', 0.86), 'review')
+        self.assertEqual(dupes.action_of('same_answer', 0.98), 'drop')
+        self.assertEqual(dupes.action_of('same_answer', 0.92), 'review')
+        self.assertEqual(dupes.action_of('oneway', 0.90), 'keep')
+        self.assertEqual(dupes.action_of('oneway', 0.95), 'review')
+        self.assertEqual(dupes.action_of('other', 0.99), 'review')
+
+    def test_candidates_need_related_answers_below_any(self):
+        self.assertFalse(dupes.is_candidate('other', 0.91, 0.90))
+        self.assertTrue(dupes.is_candidate('other', 0.94, 0.90))
+        self.assertTrue(dupes.is_candidate('oneway', 0.86, 0.85))
+
+
+class Survivors(unittest.TestCase):
+    def test_chain_goes_to_the_end(self):
+        self.assertEqual(dupes.survivors({'a': 'b', 'b': 'c'}), {'a': 'c', 'b': 'c'})
+
+    def test_loop_keeps_smallest_id(self):
+        self.assertEqual(dupes.survivors({'a': 'b', 'b': 'a'}), {'b': 'a'})
+        self.assertEqual(dupes.survivors({'x': 'y', 'y': 'z', 'z': 'x'}), {'y': 'x', 'z': 'x'})
+
+    def test_never_removes_a_whole_group(self):
+        plan = dupes.survivors({'a': 'b', 'b': 'c', 'c': 'a', 'd': 'a'})
+        self.assertTrue(set('abcd') - set(plan))
+        self.assertTrue(all(v not in plan for v in plan.values()))
+
+
+class LedgerRoundTrip(unittest.TestCase):
+    """A small bank in a temp folder: record decisions, apply them, and check what is marked checked."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); t = self.tmp.name
+        self.saved = {k: getattr(dupes, k) for k in ('BANK', 'WORK', 'LEDGER', 'CHECKED')}
+        dupes.BANK, dupes.WORK = os.path.join(t, 'questions.json'), os.path.join(t, 'work')
+        dupes.LEDGER, dupes.CHECKED = os.path.join(t, 'reviewed.tsv'), os.path.join(t, 'checked.tsv')
+        os.makedirs(dupes.WORK)
+        qs = [q('q1', 'Who played Monk?', 'Tony Shalhoub', cat='cat_tv'),
+              q('q2', 'Tony Shalhoub played which detective?', 'Adrian Monk', cat='cat_actors', also=['cat_tv']),
+              q('q3', 'Which detective is OCD?', 'Adrian Monk', cat='cat_tv_crime'),
+              q('q4', 'What is the capital of France?', 'Paris', cat='cat_geo')]
+        dupes.save_bank({'version': 5, 'questions': qs})
+        self.write('scan.json', json.dumps({'version': 5, 'scanned': {x['id']: x['_h'] for x in qs},
+                                            'review': [['q2', 'q3', 0.91, 'same_answer', 'both_new']]}))
+
+    def tearDown(self):
+        for k, v in self.saved.items(): setattr(dupes, k, v)
+        self.tmp.cleanup()
+
+    def write(self, name, text):
+        with open(os.path.join(dupes.WORK, name), 'w') as fh: fh.write(text)
+
+    def test_record_then_apply(self):
+        self.write('decisions_auto.jsonl', json.dumps({'a': 'q1', 'b': 'q2', 'decision': 'drop', 'drop': 'q1', 'note': 'auto: mirror'}) + '\n')
+        self.write('pairs_1.jsonl', json.dumps({'a': {'id': 'q2'}, 'b': {'id': 'q3'}}) + '\n')
+        self.write('decisions_1.jsonl', json.dumps({'a': 'q2', 'b': 'q3', 'decision': 'keep_both'}) + '\n')
+        dupes.cmd_record(types.SimpleNamespace())
+        led = dupes.load_ledger()
+        self.assertEqual(led[('q1', 'q2')]['verdict'], 'duplicate')
+        self.assertEqual(led[('q2', 'q3')]['verdict'], 'different')
+        dupes.cmd_apply(types.SimpleNamespace())
+        bank = dupes.load_bank()
+        self.assertEqual(bank['version'], 6)
+        ids = {x['id']: x for x in bank['questions']}
+        self.assertNotIn('q1', ids)
+        self.assertEqual([ids['q2']['cat'], *ids['q2']['also']], ['cat_actors', 'cat_tv'])  # q1's category was already there
+        self.assertEqual(set(dupes.load_checked()), {'q2', 'q3', 'q4'})
+        self.assertEqual(list(dupes.load_ledger()), [('q2', 'q3')])  # applied duplicate cleared, decision kept
+
+    def test_undecided_pairs_block_marking_checked(self):
+        dupes.cmd_apply(types.SimpleNamespace())
+        self.assertEqual(dupes.load_checked(), {})
+
+    def test_editing_a_question_reopens_its_decisions(self):
+        a, b = q('q2', 'x', 'Adrian Monk'), q('q3', 'y', 'Adrian Monk')
+        entry = dupes.ledger_entry(a, b, 'different', '')
+        self.assertTrue(dupes.still_valid(entry, {'q2': a, 'q3': b}))
+        self.assertFalse(dupes.still_valid(entry, {'q2': a, 'q3': q('q3', 'y, reworded', 'Adrian Monk')}))
+        self.assertEqual(dupes.status_of(q('q3', 'y, reworded', 'Adrian Monk'), {'q3': {'hash': b['_h']}}), 'changed')
+
+    def test_validate_catches_wrong_order_and_missing_note(self):
+        self.write('pairs_2.jsonl', json.dumps({'a': {'id': 'q1'}, 'b': {'id': 'q2'}}) + '\n')
+        self.write('decisions_2.jsonl', json.dumps({'a': 'q2', 'b': 'q1', 'decision': 'drop', 'drop': 'q1'}) + '\n')
+        self.assertTrue(any('ids must be' in p for p in dupes.validate('2')))
+        self.write('decisions_2.jsonl', json.dumps({'a': 'q1', 'b': 'q2', 'decision': 'drop', 'drop': 'q1'}) + '\n')
+        self.assertTrue(any('note' in p for p in dupes.validate('2')))
+
+    def test_save_bank_keeps_the_file_format(self):
+        with open(dupes.BANK) as fh: before = fh.read()
+        dupes.save_bank(dupes.load_bank())
+        with open(dupes.BANK) as fh: self.assertEqual(fh.read(), before)
+        self.assertTrue(before.startswith('{"version": 5,\n "questions": [\n{"id": "q1", "cat": "cat_tv", "tier"'))
+
+
+if __name__ == '__main__':
+    unittest.main()
