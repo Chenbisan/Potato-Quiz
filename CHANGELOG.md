@@ -1,5 +1,13 @@
 # What's new in Potato Quiz
 
+## 5.5.0 — 2026-12-06
+- **About 6,900 new questions** in four areas, each one fact-checked before it went in:
+  - **🌐 Internet Culture**, a new family: Memes, Viral Moments, TikTok & Trends, Twitch & Streaming, Online Communities & Slang, and Influencers & YouTubers. Memes and Influencers & YouTubers move here from Pop Culture.
+  - **🐉 Mythology & Folklore**, a new family: Greek & Roman, Norse, Egyptian, Asian Myths, Folklore & Fairy Tales, Creatures & Cryptids, and Heroes & Legends. The old Myths & Legends questions are sorted into these.
+  - **🚀 Space**, a new family: Planets & Moons, Stars & Galaxies, Missions & Exploration, Astronauts, Rockets & Space Companies, and Night Sky & Stargazing. The old Space & Astronomy questions are sorted into these.
+  - **⚽ Sports in depth:** about 2,800 more across every sport category, up to date with the 2026 season.
+- If you had Space & Astronomy, Myths & Legends or Internet & Memes turned off, the new categories in its family start off too.
+
 ## 5.4.0 — 2026-12-05
 - **Search your questions.** Edit Questions has a search box: type any words from a question or its answer. Capitals, accents and punctuation don't matter.
 - **"Already in the game?"** While you type a new question, the editor lists questions that look similar, so you can spot a repeat before adding it. If yours is very close to one already in the game, saving asks first. You can still save it.

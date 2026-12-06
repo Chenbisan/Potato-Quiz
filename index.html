@@ -1220,7 +1220,7 @@
 <script>
 // ---------- Storage ----------
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION = '5.4.0';
+const APP_VERSION = '5.5.0';
 const CHANGELOG_URL = 'https://github.com/Chenbisan/Potato-Quiz/blob/main/CHANGELOG.md';
 const KEY = 'potatoQuizData_v1';
 // One-time move of anything saved before the app was renamed from "Team Quiz"
@@ -1426,8 +1426,6 @@ const SEED_CATEGORIES = [
   { id: 'cat_music_rock', name: "Rock", color: '#ea8eff', group: "Music" },
   { id: 'cat_music_hiphop', name: "Hip-Hop & R&B", color: '#f6b2ff', group: "Music" },
   { id: 'cat_music_classical', name: "Classical", color: '#fcb2ff', group: "Music" },
-  { id: 'cat_space', name: "Space & Astronomy", color: '#7d7dff', group: "Science", was: "Space & Astronomy", v: 7 },
-  { id: 'cat_memes', name: "Internet & Memes", color: '#ffe066', group: "Pop Culture", was: "Internet & Memes", v: 7 },
   { id: 'cat_body', name: "Human Body", color: '#ff8f8f', group: "Medicine", was: "Human Body & Medicine", v: 6 },
   // bank version 11: the Animals family
   { id: 'cat_animals', name: "General", color: '#c08a4a', group: "Animals" },
@@ -1461,7 +1459,6 @@ const SEED_CATEGORIES = [
   { id: 'cat_movies_oscars', name: "Directors & Oscars", color: '#ffd65b', group: "Movies" },
   { id: 'cat_movies_romcom', name: "Rom-Coms & Musicals", color: '#ffdc75', group: "Movies" },
   { id: 'cat_movies_teen', name: "Teen & Coming-of-Age", color: '#ffe28e', group: "Movies" },
-  { id: 'cat_general_myths', name: "Myths & Legends", color: '#5191ff', group: "General Knowledge" },
   { id: 'cat_general_games', name: "Board & Card Games", color: '#6ba1ff', group: "General Knowledge" },
   { id: 'cat_general_money', name: "Money & Business", color: '#84b1fe', group: "General Knowledge" },
   { id: 'cat_general_fashion', name: "Fashion & Style", color: '#9ec1ff', group: "General Knowledge" },
@@ -1492,7 +1489,6 @@ const SEED_CATEGORIES = [
   { id: 'cat_music_musicals', name: "Musicals & Soundtracks", color: '#ff9edd', group: "Music" },
   { id: 'cat_tech_ai', name: "AI & Robots", color: '#33b998', group: "Technology" },
   { id: 'cat_tech_social', name: "Social Media & Apps", color: '#3ec9a6', group: "Technology" },
-  { id: 'cat_pop_creators', name: "Influencers & YouTubers", color: '#fe3c3c', group: "Pop Culture" },
   { id: 'cat_pop_awards', name: "Award Shows", color: '#ff5656', group: "Pop Culture" },
   { id: 'cat_geo_flags', name: "Flags", color: '#fe7f05', group: "Geography" },
   { id: 'cat_geo_states', name: "US States", color: '#ff8c1f', group: "Geography" },
@@ -1525,6 +1521,29 @@ const SEED_CATEGORIES = [
   { id: 'cat_afterdark_screen', name: "Raunchy Screen & Music", color: '#880e4f', group: "After Dark", nsfw: true },
   // bank version 13
   { id: 'cat_afterdark_xrated', name: "X-Rated", color: '#ff1744', group: "After Dark", nsfw: true },
+  // bank version 23: the Internet Culture, Mythology & Folklore and Space families. Memes, Influencers & YouTubers,
+  // Myths & Legends and Space & Astronomy join them (see the version-23 upgrade step)
+  { id: 'cat_memes', name: "Memes", color: '#ffe066', group: "Internet Culture", was: "Internet & Memes", v: 7 },
+  { id: 'cat_net_viral', name: "Viral Moments", color: '#ffd23f', group: "Internet Culture" },
+  { id: 'cat_net_tiktok', name: "TikTok & Trends", color: '#ffc44d', group: "Internet Culture" },
+  { id: 'cat_net_streaming', name: "Twitch & Streaming", color: '#ffb347', group: "Internet Culture" },
+  { id: 'cat_net_communities', name: "Online Communities & Slang", color: '#ffeb8a', group: "Internet Culture" },
+  { id: 'cat_pop_creators', name: "Influencers & YouTubers", color: '#fe3c3c', group: "Internet Culture" },
+  { id: 'cat_general_myths', name: "General", color: '#d4a84a', group: "Mythology & Folklore" },
+  { id: 'cat_myth_greek', name: "Greek & Roman", color: '#e6bb55', group: "Mythology & Folklore" },
+  { id: 'cat_myth_norse', name: "Norse", color: '#c7973d', group: "Mythology & Folklore" },
+  { id: 'cat_myth_egypt', name: "Egyptian", color: '#f0c96a', group: "Mythology & Folklore" },
+  { id: 'cat_myth_asia', name: "Asian Myths", color: '#dba54a', group: "Mythology & Folklore" },
+  { id: 'cat_myth_folklore', name: "Folklore & Fairy Tales", color: '#e8c278', group: "Mythology & Folklore" },
+  { id: 'cat_myth_creatures', name: "Creatures & Cryptids", color: '#b88a35', group: "Mythology & Folklore" },
+  { id: 'cat_myth_legends', name: "Heroes & Legends", color: '#f5d48a', group: "Mythology & Folklore" },
+  { id: 'cat_space', name: "General", color: '#7d7dff', group: "Space", was: "Space & Astronomy", v: 7 },
+  { id: 'cat_space_planets', name: "Planets & Moons", color: '#6c6cf5', group: "Space" },
+  { id: 'cat_space_stars', name: "Stars & Galaxies", color: '#8f8fff', group: "Space" },
+  { id: 'cat_space_missions', name: "Missions & Exploration", color: '#5f5fe8', group: "Space" },
+  { id: 'cat_space_astronauts', name: "Astronauts", color: '#a0a0ff', group: "Space" },
+  { id: 'cat_space_rockets', name: "Rockets & Space Companies", color: '#5252d6', group: "Space" },
+  { id: 'cat_space_sky', name: "Night Sky & Stargazing", color: '#b3b3ff', group: "Space" },
 ];
 // Starter questions moved to the Obscure tier in version 8 (pre-1990 topics most players won't know), by number within their category
 const SEED_RETIER = {"actors":"11,81,98,112,113,114,115,116,117,118,121,122,124,125,128,129,131,132,133,134,135,136,137,138,139,142,145,146,149,150","anime":"59,98,144,151,152,209","body":"86,135","cars":"79,131,133,134,135,138,146","dentistry":"109,111,130,131,138","disney":"113,150","disney_parks":"28,36,41","games":"105,121,133,141","gossip":"129,130,131,135,141,142","memes":"12,98,99,107","movies":"63,81,95,99,108,118,119,122,129","music":"87,88,89,124,128,130,131,132,133,134,135,136,137,138,140,141,142,144","space":"54,94,106,114,135,140","sports":"117,121,126,134,203,204,206,207,208,225,229,233,236,237","tech":"121,122,129,133,135,144,150,151,152","tv":"52,53,54,55,97,119,131,132,199,203"};
@@ -1813,6 +1832,26 @@ function upgrade(d) {
       const order = new Map(SEED_CATEGORIES.map((c, i) => [c.id, i]));
       d.categories = d.categories.map((c, i) => [c, order.get(c.id) ?? 10000 + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
     }
+    if (fromVersion < 23) {
+      // Three new families. Memes and Influencers & YouTubers leave Pop Culture for Internet Culture, Myths & Legends
+      // becomes Mythology & Folklore › General and Space & Astronomy becomes Space › General (names kept if the player
+      // renamed them). If a player had Internet & Memes, Myths & Legends or Space & Astronomy turned off, its family's
+      // new categories start off too.
+      const moves = [['cat_memes', 'Pop Culture', 'Internet Culture', 'Internet & Memes', 'Memes'],
+        ['cat_pop_creators', 'Pop Culture', 'Internet Culture'],
+        ['cat_general_myths', 'General Knowledge', 'Mythology & Folklore', 'Myths & Legends', 'General'],
+        ['cat_space', 'Science', 'Space', 'Space & Astronomy', 'General']];
+      for (const [id, fromGroup, toGroup, oldName, newName] of moves) {
+        const mine = d.categories.find(c => c.id === id);
+        if (mine?.group !== fromGroup) continue;
+        mine.group = toGroup; if (oldName && mine.name === oldName) mine.name = newName;
+        if (!oldName) continue; // only the old broad categories pass "off" on to their family
+        const subIds = SEED_CATEGORIES.filter(c => c.group === toGroup && !moves.some(m => m[0] === c.id)).map(c => c.id);
+        try { if (roster.offCats?.includes(id)) { roster.offCats.push(...subIds.filter(x => !roster.offCats.includes(x))); saveRoster(); } } catch (e) {}
+      }
+      const order = new Map(SEED_CATEGORIES.map((c, i) => [c.id, i]));
+      d.categories = d.categories.map((c, i) => [c, order.get(c.id) ?? 10000 + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+    }
     if (fromVersion < 4 && d.settings.targetPoints === 10) d.settings.targetPoints = 30; // old default → new default
     // If the user deleted or renamed tiers, map seed tiers onto theirs by difficulty rank
     const ranked = d.tiers; // already in difficulty order (see the version-9 step)
@@ -1857,18 +1896,21 @@ const SECTIONS = [
   { id: 'screen', icon: '🎬', name: 'Screen', families: ['Television', 'Movies', 'Anime', 'Disney', 'Superheroes & Comics', 'Fantasy & Sci-Fi Worlds'] },
   { id: 'games', icon: '🎮', name: 'Games', families: ['Video Games', 'Pokémon'] },
   { id: 'books', icon: '📚', name: 'Books & Music', families: ['Books & Literature', 'Music'] },
-  { id: 'culture', icon: '🌍', name: 'Culture', families: [] }, // every regional "… Culture" family (not Pop Culture)
-  { id: 'science', icon: '🔬', name: 'Science & Tech', families: ['Science', 'Technology', 'Math', 'Animals'] },
-  { id: 'history', icon: '🏛️', name: 'History & Places', families: ['History', 'Geography'] },
+  { id: 'culture', icon: '🌍', name: 'Culture', families: [] }, // every regional "… Culture" family not listed elsewhere (Pop and Internet Culture are Everyday Life)
+  { id: 'science', icon: '🔬', name: 'Science & Tech', families: ['Science', 'Space', 'Technology', 'Math', 'Animals'] },
+  { id: 'history', icon: '🏛️', name: 'History & Places', families: ['History', 'Geography', 'Mythology & Folklore'] },
   { id: 'health', icon: '🏥', name: 'Health', families: ['Medicine', 'Dentistry'] },
-  { id: 'everyday', icon: '🏠', name: 'Everyday Life', families: ['Food', 'Cars', 'Sports', 'Generations', 'Pop Culture', 'General Knowledge'] },
+  { id: 'everyday', icon: '🏠', name: 'Everyday Life', families: ['Food', 'Cars', 'Sports', 'Generations', 'Pop Culture', 'Internet Culture', 'General Knowledge'] },
   { id: 'afterdark', icon: '🔞', name: 'After Dark', families: ['After Dark'] },
   { id: 'more', icon: '📦', name: 'More', families: [] }, // families and categories not listed above
 ];
 function sectionOf(c) {
   const g = c?.group || '';
-  if (/culture$/i.test(g) && !/^pop culture$/i.test(g)) return SECTIONS.find(x => x.id === 'culture');
-  return SECTIONS.find(x => x.families.includes(g)) || SECTIONS.at(-1);
+  // a family listed by name wins, so Pop Culture and Internet Culture stay in Everyday Life
+  const listed = SECTIONS.find(x => x.families.includes(g));
+  if (listed) return listed;
+  if (/culture$/i.test(g)) return SECTIONS.find(x => x.id === 'culture');
+  return SECTIONS.at(-1);
 }
 // A question's categories: its home category first, then any extra ones it also fits. It's in play if any of them is
 // on, and it can come up when any of them is picked or locked; stats and the draw's balance count its home category.
