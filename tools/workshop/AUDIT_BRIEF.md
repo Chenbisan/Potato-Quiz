@@ -4,9 +4,11 @@ Today is December 2026. These quiz lines passed a first fact-check, but the chec
 without a source. Your job is to confirm each one against a source before the lines ship.
 
 Input: `work/wave<N>/audit/in_<G>.jsonl`, one line each: {slice, line, tier, q, a, wrong[5]}. Also read
-`work/wave<N>/LESSONS.md` (known mistake patterns).
+`tools/workshop/LESSONS.md` (known mistake patterns).
 
 ## How to check efficiently (the web-search budget is shared and small)
+- **Use the source library first** (`tools/workshop/SOURCES.md`): `find` the key words, and fetch the list page
+  that should cover a group of lines if it's missing. Fetching reads the downloaded Wikipedia copy, not the search budget.
 - **Prefer WebFetch of reference pages over web search.** One list page settles many lines: "List of World Series
   champions", "List of Rugby World Cup finals", "List of Olympic medalists in swimming", "List of Test cricket
   records", a governing body's honours page. Group the lines by topic first, then fetch one page per group.

@@ -8,6 +8,10 @@ Reads <wave>/drafts/<writer>.jsonl (one question per line) and <wave>/jobs.json.
 """
 import json, os, re, sys, unicodedata, urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sisters import find as find_sisters  # noqa: E402
+from pools import odd  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 def _site(d):  # the folder holding questions.json: an ancestor of this script, or a potato-quiz-site/ beside one
     while d != os.path.dirname(d):
@@ -21,11 +25,12 @@ BANNED = re.compile(r'\b(all|none|both) of the (above|these)\b', re.I)
 
 
 def norm(s):
+    raw = s
     s = unicodedata.normalize('NFKD', str(s).lower())
     s = ''.join(c for c in s if not unicodedata.combining(c))
     s = re.sub(r"""\(.*?\)|["“”‘’'.,!?]""", ' ', s)
     s = re.sub(r'^(the|a|an) ', '', s.strip())
-    return ' '.join(s.split())
+    return ' '.join(s.split()) or ' '.join(str(raw).split())   # all punctuation ("!!", "?!"): keep it as written
 
 
 def known_cats(jobs):
@@ -99,21 +104,17 @@ def main():
         if p: print(f'line {n}: ' + '; '.join(p)); bad += 1
         rows.append(q)
     good = [q for q in rows if q and 'q' in q and 'a' in q]
-    sisters = 0
-    if not facts:  # one line's question or wrong answers naming another line's answer
-        idx = [(n, q) for n, q in enumerate(rows, 1) if q and 'q' in q and 'a' in q]
-        for m, other in idx:
-            na = norm(other['a'])
-            if len(na) <= 3 or na.isdigit(): continue
-            pat = re.compile(r'\b' + re.escape(na) + r'\b')
-            for n, q in idx:
-                if n == m: continue
-                where = 'question' if pat.search(norm(q['q'])) else ''
-                if where:
-                    sisters += 1
-                    print(f"line {n}: SISTER its {where} name line {m}'s answer \"{other['a']}\" (describe it instead)")
+    sisters = odds = 0
+    if not facts:  # one line handing a player another line's answer (sisters.py)
+        for n, m, kind, text in find_sisters(list(enumerate(rows, 1))):
+            sisters += 1
+            print(f'line {n}: SISTER {kind}: {text}')
+        for n, q in enumerate(rows, 1):
+            if q and (why := odd(q)):
+                odds += 1
+                print(f'line {n}: ODD {why}')
     lines = [n for n, q in enumerate(rows, 1) if q and 'q' in q and 'a' in q]
-    req = json.dumps({'writer': writer, 'questions': [{'q': q['q'], 'a': q['a'], 'cat': q.get('cat', ''), 'topic': q.get('topic', '')} for q in good]})
+    req = json.dumps({'writer': writer, 'stage': 'facts' if facts else 'questions', 'questions': [{'q': q['q'], 'a': q['a'], 'cat': q.get('cat', ''), 'topic': q.get('topic', '')} for q in good]})
     try:
         res = json.load(urllib.request.urlopen(urllib.request.Request(
             jobs.get('server', 'http://127.0.0.1:8790') + '/check', data=req.encode(),
@@ -128,11 +129,20 @@ def main():
             ref = f" [{m['id']}]" if m['id'] else ''
             if m['source'].startswith('your line '): m['source'] = f"your line {lines[int(m['source'].split()[-1]) - 1]}"
             print(f"line {n}: {m['verdict']} ({m['score']}, {m['kind']}) vs {m['source']}{ref}: {m['q']} → {m['a']}")
+    tiers = [q.get('tier') for q in good if q.get('tier')]
+    if tiers and not facts:
+        aim = {'t1': .12, 't2': .31, 't3': .38, 't4': .19}
+        mix = ' '.join(f'{t} {tiers.count(t) / len(tiers):.0%} (aim {a:.0%})' for t, a in aim.items())
+        off = [t for t, a in aim.items() if abs(tiers.count(t) / len(tiers) - a) > .08]
+        print(f'tiers so far: {mix}' + (f'. Off by more than 8 points: {", ".join(off)}; steer the next lines.' if off and len(tiers) >= 40 else ''))
     print(f'\n{len(rows)} line(s): {bad} with format problems, {counts["DUPLICATE"]} DUPLICATE, {counts["LOOK"]} LOOK, '
-          f'{counts["close"]} close (info only), {sisters} SISTER.')
+          f'{counts["close"]} close (info only), {sisters} SISTER, {odds} ODD.')
     if sisters:
-        print('SISTER: reword so the line no longer names the other line\'s answer (or, for wrong answers, swap the '
-              'option). If both lines truly need the name, keep the better one and drop the other.')
+        print('SISTER (warning): NAMES: describe the thing instead of naming it, or drop the weaker line. OPTION: swap '
+              'one of the two wrong options for another plausible one. Leave it if the two lines can\'t help each other.')
+    if odds:
+        print('ODD (warning): the answer stands out from its options, so players can pick it without knowing. Make '
+              'the options the same kind and length (pools.py like "<answer>" lists options the bank pairs with it).')
     if bad or counts['DUPLICATE'] or counts['LOOK']:
         print('Fix format problems. DUPLICATE: delete the line or replace it with a different fact. LOOK: if it asks '
               'the same fact as the match (even reworded or reversed), delete or replace it; if it is a genuinely '

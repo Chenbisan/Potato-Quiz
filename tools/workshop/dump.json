@@ -1,0 +1,16 @@
+{
+  "about": "The Wikipedia copy every machine sources questions from. setup_dump.py downloads these exact files and checks them against Wikimedia's published SHA-1s, so every machine has byte-for-byte the same text. Facts newer than 'date' are out of scope: write them 'as of December 2026'.",
+  "date": "2026-12-01",
+  "files": [
+    {"name": "enwiki-20261201-pages-articles-multistream-index.txt.bz2", "bytes": 286507574,
+     "sha1": "620da7cd7a11569f3883e763ab3e118db33a03f1"},
+    {"name": "enwiki-20261201-pages-articles-multistream.xml.bz2", "bytes": 27131096080,
+     "sha1": "e24ed048726e23a7d99d265eda29925763aa569d"}
+  ],
+  "sources": [
+    "https://dumps.wikimedia.org/enwiki/20261201/",
+    "https://mirror.accum.se/mirror/wikimedia.org/dumps/enwiki/20261201/",
+    "https://dumps.wikimedia.your.org/enwiki/20261201/"
+  ],
+  "note": "Wikimedia keeps only the last few months of copies; after that use a mirror, or the Internet Archive (search archive.org for enwiki-20261201)."
+}

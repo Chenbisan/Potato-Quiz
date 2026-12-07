@@ -1,6 +1,6 @@
 # Planning brief: topic slices for Potato Quiz writers
 
-Potato Quiz is a multiple-choice trivia party game. Its bank (`potato-quiz-site/questions.json`, 51,078 questions, one
+Potato Quiz is a multiple-choice trivia party game. Its bank (`potato-quiz-site/questions.json`, about 58,000 questions, one
 JSON object per line: id, cat, tier, q, a, wrong[5], optional also[]) is about to grow. Most players were born
 1990–2005 and play in groups.
 
@@ -14,11 +14,15 @@ left, give it a small slice or none, and say why.
 ## Inputs
 - `work/wave<N>/families.json` — your family: categories that move in (`regroup`, with their new names), new
   categories (`new`), existing ones (`existing`), related categories elsewhere, and the family's ceiling.
-- `work/wave<N>/existing_<family>.txt` — every bank question in your family's categories and related ones
+- `work/wave<N>/existing_<slice_prefix>.txt` — every bank question in your family's categories and related ones
   (`id | Family › Category | tier | question → answer`). Read it all: it shows what's covered and what's saturated.
 - Search the whole bank too (`grep -i` on questions.json) for your topics' key names, because related questions live
   in other families (e.g. Percy Jackson in Books, The Expanse in Fantasy & Sci-Fi, FIFA in Video Games, Marvel's Thor
   in Superheroes). Don't plan slices that would repeat them.
+- `tools/workshop/coverage.json` — topics earlier waves already searched (`python3 tools/workshop/coverage.py show
+  --cat <cat>`). Skip exhausted topics, go light on thin ones; time-sensitive topics reopen only after `recheck`.
+- The source library (`tools/workshop/SOURCES.md`): browse it for room (`S grep`, `S links "<hub>" --match "^List
+  of"`) instead of web searching.
 
 ## Rules writers will follow (plan with them in mind)
 - Era: focus on 1990–today. Pre-1990 things most people born 1990–2005 wouldn't know go in the hardest tier (t4).
@@ -29,7 +33,7 @@ left, give it a small slice or none, and say why.
 - Each question has one clearly right answer and 5 plausible wrong ones.
 
 ## What to produce
-Write `work/wave<N>/plan_<family>.json` (family name lower-case, first word: internet, mythology, space, sports):
+Write `work/wave<N>/plan_<slice_prefix>.json` (the family's `slice_prefix` in families.json, e.g. plan_fash.json):
 
 ```json
 {
@@ -45,6 +49,7 @@ Write `work/wave<N>/plan_<family>.json` (family name lower-case, first word: int
       "target": 220,
       "topics": ["Mercury: ...", "Venus: ...", "..."],
       "avoid": ["already in bank: Red Planet nickname, Olympus Mons height, ..."],
+      "sources": ["Mercury (planet)", "Venus", "List of missions to Venus"],
       "notes": "anything the writer needs, e.g. tier hints"
     }
   ],
@@ -56,10 +61,13 @@ Write `work/wave<N>/plan_<family>.json` (family name lower-case, first word: int
 ```
 
 - A slice is one writer's job: 150–250 questions, usually one category (two if they're thin and close). Write
-  ids as `<family first word><n>`: net1…, myth1…, space1…, sports1….
+  ids as `<slice_prefix><n>`: fash1…, tab1…, crime1…. If the family has `rules` in families.json, every slice
+  follows them: repeat them in each slice's `notes`.
 - `topics`: 15–40 specific, non-overlapping subtopics per slice, specific enough that a writer knows its lane
   (e.g. "Twitch: platform history, features, records — not individual streamers (net5)"). Each subtopic belongs to
   exactly one slice. When two slices touch, say who owns what.
+- `sources`: 5–15 Wikipedia page titles that cover the slice's topics, list and overview pages first. Fetch them into
+  the library (`S fetch … --tag <family>`) so the writer and checker start with them on disk.
 - `avoid`: the facts the bank already asks in that lane (short phrases). Writers still run a duplicate checker,
   but this saves them from writing those at all.
 - Sum of targets ≤ the family ceiling. Below it is fine. Never pad.

@@ -8,10 +8,11 @@ Potato Quiz is a multiple-choice trivia party game played in groups. Most player
 about distinct, high-quality questions than about the count. **Your target is a ceiling. Stop early rather than pad.**
 
 ## Your inputs
-- Your slice: `work/wave<N>/plan_<family>.json` → `slices[]` entry with your id (topics, avoid list, notes, target).
-- `work/wave<N>/existing_<family>.txt`: what the bank already asks near your lane. Skim the lines for your categories.
+- Your slice: `work/wave<N>/plan_<slice prefix>.json` → `slices[]` entry with your id (topics, avoid list, notes, target).
+- `work/wave<N>/existing_<slice prefix>.txt`: what the bank already asks near your lane. Skim the lines for your categories.
 - `work/wave<N>/catlist.txt`: every category id (for the optional `also` field).
-- `work/wave<N>/LESSONS.md`: mistakes that got questions rejected before. **Read it first.**
+- `tools/workshop/LESSONS.md`: mistakes that got questions rejected before. **Read it first.**
+- `tools/workshop/SOURCES.md`: how to look facts up in the local source library before using web search.
 
 ## Two steps: facts first, then questions
 Repeats are cheapest to catch before you've written wording and wrong answers, so work in two steps.
@@ -25,7 +26,8 @@ Append to `work/wave<N>/drafts/<slice id>.facts.jsonl`, one fact per line, a sho
 
 - `clue`: what the question would ask, in a few words, without the answer. `a`: the answer.
 - `topic`: the exact topic string from your slice. `cat`: one of your slice's categories.
-- Optional `note`: a source, or `unsure: …` if you're not certain.
+- `note`: where the fact came from, `src: <library page title>` (or a URL), or `unsure: …` if you couldn't confirm it.
+  Look facts up in the source library first (`tools/workshop/SOURCES.md`); web search only for what it lacks.
 
 Write about 50 facts, then check them:
 
@@ -47,8 +49,12 @@ Turn your clean facts into full questions in `work/wave<N>/drafts/<slice id>.jso
 ```
 
 - `tier`: t1 Easy (most players get it), t2 Medium, t3 Hard (fans/keen players), t4 Obscure (experts). Aim for
-  roughly t1 12%, t2 31%, t3 38%, t4 19%.
+  roughly t1 12%, t2 31%, t3 38%, t4 19%. Plan for the mix when you pick facts (fans' lanes drift to t3/t4; keep easy
+  hooks in), and watch the `tiers so far` line each check prints: fixing the mix at the end means cutting good lines.
+- Fetch the pages you need: they come from the downloaded Wikipedia copy, so fetching is instant and free.
 - `wrong`: exactly 5 wrong answers, all plausible.
+  For ideas, `python3 tools/workshop/pools.py like "<answer>"` lists options the bank has already paired with that
+  answer (same kind of thing); `pools.py cat <cat id>` lists a category's common answers. Check each one is wrong here.
 - Optional `also`: up to 2 other category ids where the question genuinely fits too (e.g. a mythology question about a
   constellation → `cat_space_sky`). Leave it out when unsure.
 - Optional `note`: a short source or reason for any fact a fact-checker might doubt. Start it with `unsure:` if you're
@@ -60,10 +66,13 @@ Check every ~40 questions with the same command without `--facts`:
     python3 tools/workshop/check.py work/wave<N> <slice id>
 
 and fix as above. Wording can create new overlaps, so don't skip this.
+It also warns about SISTER lines (one line's question names another line's answer, or two neighbouring lines list
+each other's answers as wrong options) and ODD lines (the answer is the only year among names, or far longer than
+every option). Fix those when a player could use them; leave a warning that can't help anyone.
 
 ## What makes a good question
 - One clearly right answer, true today. Prefer settled facts over ones that change (current champions,
-  "latest" anything, moon counts). If something can change, pin it: "as of 2026", "in 2019".
+  "latest" anything, moon counts). If something can change, pin it: "as of December 2026" (the source copy's date), "in 2019". Leave out anything after 1 December 2026.
 - Interesting: a fact people enjoy learning or love knowing, not a dry lookup. Vary the forms (who/what/which year/
   how many/finish the phrase/which is NOT…). Don't open many questions the same way.
 - Short and clear; no trick wording; no double negatives; no "all/none of the above".

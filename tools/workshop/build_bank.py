@@ -18,6 +18,9 @@ def main():
     wave, bank_path, version = sys.argv[1], sys.argv[2], int(sys.argv[3])
     dry = '--dry' in sys.argv
     bank = json.load(open(bank_path, encoding='utf-8'))
+    if version <= bank.get('version', 0):
+        sys.exit(f'{bank_path} is already version {bank["version"]}; give a higher version (running twice would add '
+                 'the wave again)')
     qs = bank['questions']
     by_id = {q['id']: q for q in qs}
 

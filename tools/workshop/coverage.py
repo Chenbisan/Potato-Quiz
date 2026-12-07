@@ -49,6 +49,8 @@ def add(wave, ledger_path):
             q = json.loads(line); shipped[(q['cat'], q.get('topic', ''))].append(new_id[q['_src']])
     ledger = load(ledger_path)
     entries = {(e['cat'], e['topic']): e for e in ledger['topics']}
+    if any(n in e.get('waves', []) for e in entries.values()):
+        sys.exit(f'wave {n} is already in {ledger_path}; adding it again would count its topics twice')
     recheck = f'{int(date[:4]) + 1}{date[4:]}'
     for key in set(tried) | set(shipped):
         e = entries.setdefault(key, {'cat': key[0], 'topic': key[1], 'tried': 0, 'bounced': 0, 'kept': 0, 'ids': []})

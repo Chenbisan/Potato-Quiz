@@ -71,7 +71,7 @@ class State:
             for (a, b), x, y in zip(todo, fwd, back): self.rr[key(a, b)] = (float(x) + float(y)) / 2
         return [self.rr[key(a, b)] for a, b in pairs]
 
-    def check(self, writer, drafts):
+    def check(self, writer, drafts, stage=''):
         drafts = [dupes.prep(dict(d, id=f'{writer}#{n + 1}')) for n, d in enumerate(drafts)]
         others = [dupes.prep(dict(d, id=f'{w}#{n + 1}')) for w, ds in self.pool.items() if w != writer
                   for n, d in enumerate(ds)]
@@ -104,7 +104,7 @@ class State:
         with open(self.pool_path.replace('pool.json', 'attempts.jsonl'), 'a') as fh:
             for n, d in enumerate(drafts, 1):
                 hit = [m for m in report.get(n, []) if m['verdict'] in ('DUPLICATE', 'LOOK')]
-                fh.write(json.dumps({'t': round(time.time()), 'writer': writer, 'cat': d.get('cat', ''),
+                fh.write(json.dumps({'t': round(time.time()), 'writer': writer, 'stage': stage, 'cat': d.get('cat', ''),
                                      'topic': d.get('topic', ''), 'h': d['_h'], 'q': d['q'], 'a': d['a'],
                                      'hit': [m['verdict'] + ':' + m['source'] for m in hit]}) + '\n')
         self.pool[writer] = [{k: v for k, v in d.items() if not k.startswith('_') and k != 'id'} for d in drafts]
@@ -139,12 +139,12 @@ def main():
             if self.path != '/check': return self.reply(404, {'error': 'not found'})
             try:
                 req = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-                writer, qs = str(req['writer']), list(req['questions'])
+                writer, qs, stage = str(req['writer']), list(req['questions']), str(req.get('stage', ''))
             except Exception as e:  # noqa: BLE001
                 return self.reply(400, {'error': f'bad request: {e}'})
             t = time.time()
             with LOCK:
-                try: out = state.check(writer, qs)
+                try: out = state.check(writer, qs, stage)
                 except Exception as e:  # noqa: BLE001
                     return self.reply(500, {'error': repr(e)})
             print(f'{writer}: {len(qs)} drafts, {len(out)} flagged, {time.time() - t:.1f}s', file=sys.stderr)

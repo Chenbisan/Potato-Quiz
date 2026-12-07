@@ -7,6 +7,8 @@ For each drafts/<slice>.jsonl with a verify/<slice>.jsonl:
   ok   -> kept as written
   fix  -> fields in "fix" replace the draft's (whole values, e.g. the full wrong list)
   drop -> left out
+Verdicts are matched by line number, so a slice whose draft was saved after its check (or has fewer lines than its
+verdicts) is left out whole and listed: re-check it.
 Extra drops decided at merge (cross-slice repeats, trims) are passed with --drop.
 A second-pass audit (audit/out_*.jsonl, lines keyed by slice and line) is applied on top: its fix fields replace
 the fact-check's, and its drops drop. Lines it couldn't source ("unverified") are kept and listed.
@@ -53,11 +55,26 @@ def main():
         family = re.sub(r'\d+$', '', s)
         vpath = os.path.join(wave, 'verify', f'{s}.jsonl')
         if not os.path.exists(vpath):
-            fam[family]['unverified'] += sum(1 for _ in open(path)); continue
+            with open(path, encoding='utf-8') as f: k = sum(1 for l in f if l.strip())
+            fam[family]['drafts'] += k; fam[family]['unverified'] += k
+            continue
         verdicts = {v['line']: v for v in map(json.loads, filter(str.strip, open(vpath)))}
+        with open(path, encoding='utf-8') as f: k = sum(1 for l in f if l.strip())
+        if max(verdicts, default=0) > k or os.path.getmtime(path) > os.path.getmtime(vpath):
+            # verdicts are keyed by line number: a draft edited after its check would get the wrong verdicts
+            fam[family]['drafts'] += k; fam[family]['unverified'] += k
+            bad.append(f'{s}: verdicts don\'t match the draft (verdicts up to line {max(verdicts, default=0)}, '
+                       f'{k} lines, or the draft was saved after its check): whole slice left out; re-check it')
+            stale = os.path.join(wave, 'final', f'{s}.jsonl')
+            if os.path.exists(stale): os.remove(stale)   # never leave an earlier run's merge in place
+            continue
         kept = []
         for n, line in enumerate(open(path, encoding='utf-8'), 1):
-            q, v = json.loads(line), verdicts[n]
+            if not line.strip(): continue
+            q, v = json.loads(line), verdicts.get(n)
+            if v is None:   # kept out of final until it's checked
+                fam[family]['drafts'] += 1; fam[family]['unverified'] += 1
+                bad.append(f'{s}:{n} no fact-check verdict (left out; check it and run again)'); continue
             fam[family]['drafts'] += 1
             a = audit.get((s, n))
             if a and v['verdict'] != 'drop':
@@ -87,7 +104,7 @@ def main():
         t = tiers[family]; k = sum(t.values()) or 1
         mix = ' '.join(f'{x} {t[x] / k:.0%}' for x in TIERS)
         print(f'{family:7} drafts {c["drafts"]:5}  fixed {c["fixed"]:4}  dropped {c["dropped"]:3}  '
-              f'kept {c["drafts"] - c["dropped"]:5}  unverified {c["unverified"]:4}   {mix}')
+              f'kept {c["drafts"] - c["dropped"] - c["unverified"]:5}  unverified {c["unverified"]:4}   {mix}')
         if c['audited']: print(f'        audited {c["audited"]}: fixed {c["audit fix"]}, dropped {c["audit drop"]}')
     d = tot['drafts'] or 1
     print(f'TOTAL   drafts {tot["drafts"]}  fixed {tot["fixed"]} ({tot["fixed"] / d:.1%})  '

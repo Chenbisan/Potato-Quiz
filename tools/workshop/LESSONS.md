@@ -141,3 +141,23 @@ into one of these lines (or a new one). Each line: the mistake, a real example, 
 - **"First ever" without checking the women's game.** Sam Cane was the first *men's* player sent off in a World Cup
   final; Lydia Thompson was sent off in the 2022 women's final. Check the women's event and add "men's" if needed.
   Streaks across seasons with no official champion (Super Rugby 2020–21) aren't streaks: list the title years.
+
+## Sister giveaways: what the check catches (measured 2026-12-06 on wave 1 drafts)
+- Fact-check fixed 163 lines for sister giveaways. `check.py` now warns on two patterns: a question naming another
+  line's answer (NAMES) and neighbouring lines listing each other's answers (OPTION). Together: about 750 warnings in
+  7,000 lines, catching 41% of those 163 fixes before fact-check.
+- The rest need judgement: a clue in the wording ("named after an Italian national hero") or a fact one line states
+  that answers another. Read sister lines side by side before you finish a topic.
+- Reusing answers as options across a file is normal (2,788 one-way pairs in wave 1); don't chase those.
+
+## Wave 2 test batch (2026-12-06: fash4, tab5, crime1; 5.4% fixed, 0.2% dropped)
+- **Sister giveaways are still the top fix (14 of 31).** The check catches exact names; fact-check found the rest in
+  wording ("Italian city" answering the next line's country; "FBT" spelling Fun Boy Three; "Millennium Dome" in every
+  line next to one asking for the Millennium Star). Before you finish a topic, read its lines side by side.
+- **A wrong option that is another name for the answer** ("Ether" or "Immaterium Gate" for the Warp, Asuryani for
+  the Aeldari, Scots "sannies" for sneakers). Check the answer's other names and regional words first.
+- **A wrong option that also happened** (the Dresden gang really did set a car on fire). Check each option against
+  the whole event, not just the asked detail.
+- **Announced deals and brand myths stated as fact** (Moncler–Stone Island; the "Banned" Air Jordan 1 story). Write
+  "agreed to buy" or "according to Nike".
+- **Loose dates** ("2015–2018" for a run that lasted into 2019). Match the source or leave the year out.
