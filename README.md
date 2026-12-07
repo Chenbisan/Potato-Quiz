@@ -4,7 +4,7 @@ A team quiz game that runs entirely in the browser — no install, works on Wind
 
 **Play:** https://chenbisan.github.io/Potato-Quiz/
 
-- 57,000+ built-in questions across 296 categories in 36 families (Pokémon, Video Games, Disney, Mythology & Folklore, Space, world cultures…), grouped into 10 sections, and four difficulty tiers (Easy, Medium, Hard, Obscure)
+- 62,000+ built-in questions across 317 categories in 39 families (Pokémon, Video Games, Disney, Mythology & Folklore, Space, True Crime & Mysteries, world cultures…), grouped into 10 sections, and four difficulty tiers (Easy, Medium, Hard, Obscure)
 - Pick by difficulty or category, 🎲 Random (bonus point) or 🎰 Gamble (double or nothing)
 - 20+ streak items (Blue Shell, Exodia, Heist, Side Bet, Dodge the Bullet…), answer timer, sound effects
 - Edit questions, tiers and categories; add pictures or audio clips; export/import backups from Settings

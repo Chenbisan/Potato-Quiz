@@ -431,6 +431,32 @@ def search(lib, pred, tag=None, context=0, limit=60):
     return hits
 
 
+def find(lib, words, tag=None, window=2, limit=60, closest=8):
+    """Lines where every word appears within `window` lines, counting the page title as nearby text (a page rarely
+    repeats its own subject: "catan 1995" finds "It was released in 1995" on the Catan page). Each hit line holds at
+    least one word the title doesn't. With no hits, prints the closest lines and the words they lack."""
+    words = [w.lower() for w in words]
+    hits, near_miss = 0, []
+    for title, meta, p in lib.pages(tag):
+        with open(p, encoding='utf-8') as f: lines = f.read().split('\n')
+        low, t = [l.lower() for l in lines], title.lower()
+        anchors = [w for w in words if w not in t] or words
+        for i in range(3, len(lines)):
+            if not any(w in low[i] for w in anchors): continue
+            near = ' '.join(low[max(3, i - window):i + window + 1]) + ' ' + t
+            missing = [w for w in words if w not in near]
+            if not missing:
+                print(f'[{title}] ' + lines[i][:900]); hits += 1
+                if hits >= limit: print(f'… stopped at {limit} hits; narrow the search'); return hits
+            elif len(words) > 1 and len(missing) < len(words) - (len(words) > 2):
+                near_miss.append((len(missing), title, lines[i], missing))
+    if not hits:
+        print('no line has all the words: fetch a page that covers it, or try other words (S grep for a phrase)')
+        for _, title, line, missing in sorted(near_miss, key=lambda x: x[0])[:closest]:
+            print(f'  closest [{title}] (missing: {", ".join(missing)}) ' + line[:300])
+    return hits
+
+
 def wdsearch(name):
     d = json.loads(get('https://www.wikidata.org/w/api.php', {'action': 'wbsearchentities', 'search': name,
                                                                 'language': 'en', 'limit': 8, 'format': 'json'}))
@@ -467,6 +493,7 @@ def main():
     s = sub.add_parser('links'); s.add_argument('title'); s.add_argument('--match')
     s = sub.add_parser('category'); s.add_argument('cat'); s.add_argument('--depth', type=int, default=0)
     s = sub.add_parser('grep'); s.add_argument('pattern'); s.add_argument('--tag'); s.add_argument('-C', type=int, default=0)
+    s.add_argument('-i', action='store_true', help='accepted for habit; grep always ignores case')
     s = sub.add_parser('find'); s.add_argument('words', nargs='+'); s.add_argument('--tag'); s.add_argument('--window', type=int, default=2)
     s = sub.add_parser('show'); s.add_argument('title'); s.add_argument('--section')
     s = sub.add_parser('wdsearch'); s.add_argument('name')
@@ -487,13 +514,8 @@ def main():
         n = search(lib, lambda L, i: rx.search(L[i]), a.tag, a.C)
         lib.log(op='grep', q=a.pattern, hit=n); print(f'{n} hit(s)' if n else 'no hits: fetch a page that covers it')
     elif a.cmd == 'find':
-        words = [w.lower() for w in a.words]
-        def pred(L, i):
-            if words[0] not in L[i].lower(): return False
-            near = ' '.join(L[max(3, i - a.window):i + a.window + 1]).lower()
-            return all(w in near for w in words[1:])
-        n = search(lib, pred, a.tag, 0)
-        lib.log(op='find', q=' '.join(a.words), hit=n); print(f'{n} hit(s)' if n else 'no hits: fetch a page that covers it')
+        n = find(lib, a.words, a.tag, a.window)
+        lib.log(op='find', q=' '.join(a.words), hit=n); print(f'{n} hit(s)')
     elif a.cmd == 'show':
         meta = lib.index.get(a.title) or next((m for m in lib.index.values() if a.title in m.get('asked', [])), None)
         if not meta: sys.exit(f'not in the library: fetch "{a.title}" first')

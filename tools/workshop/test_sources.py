@@ -76,5 +76,36 @@ class ResolveTest(unittest.TestCase):
                                'Mercury': ('Mercury', 'disambiguation'), 'Fear of God (brand)': ('Fear of God (brand)', 'missing')})
 
 
+class FindTest(unittest.TestCase):
+    """find: the page title counts as nearby text, and a miss lists the closest lines with the words they lack."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.lib = sources.Library(self.tmp.name)
+        body = ['Designer | Klaus Teuber', 'It was released in 1995 by Kosmos.', '', '', '', 'A 2015 edition added new art.']
+        with open(os.path.join(self.tmp.name, 'pages', 'Catan.txt'), 'w', encoding='utf-8') as f:
+            f.write('# Catan\n# src\n\n' + '\n'.join(body))
+        self.lib.index['Catan'] = {'file': 'Catan.txt', 'tags': []}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_find(self, *words):
+        import contextlib, io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): n = sources.find(self.lib, list(words))
+        return n, out.getvalue()
+
+    def test_title_counts_as_nearby(self):
+        n, out = self.run_find('catan', '1995')
+        self.assertEqual(n, 1)
+        self.assertIn('released in 1995', out)
+
+    def test_miss_shows_closest_lines(self):
+        n, out = self.run_find('catan', '1995', 'Mayfair')
+        self.assertEqual(n, 0)
+        self.assertIn('closest', out)
+        self.assertIn('missing: mayfair', out)
+        self.assertIn('released in 1995', out)
+
+
 if __name__ == '__main__':
     unittest.main()

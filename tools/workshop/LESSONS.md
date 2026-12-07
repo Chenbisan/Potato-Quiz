@@ -161,3 +161,21 @@ into one of these lines (or a new one). Each line: the mistake, a real example, 
 - **Announced deals and brand myths stated as fact** (Moncler–Stone Island; the "Banned" Air Jordan 1 story). Write
   "agreed to buy" or "according to Nike".
 - **Loose dates** ("2015–2018" for a run that lasted into 2019). Match the source or leave the year out.
+
+## Wave 2 full run (2026-12-07: Fashion & Beauty, Tabletop & Hobbies, True Crime & Mysteries; 7.9% fixed, 0.6% dropped)
+- **Real alternatives as wrong options are the top fix (two-right-answers 82, giveaway 95).** An option that is also
+  true (another owner, a rival who also did it, a real part of the same event) or another name for the answer. Check
+  every option against the whole story, not just the asked detail.
+- **Repeats from other families, asked in reverse** (Wonder Woman's creator in Superheroes, CSI in TV). The
+  similarity check misses reversed facts: for each answer, ask "does the bank already ask about this the other way?".
+- **Sister giveaways across slices.** A line in your slice can answer a line in a neighbouring slice of the same
+  family. Read the plan's neighbouring topics before writing.
+- **Claims and theories as fact** (mysteries, brand origin stories). Write "reported", "most often proposed",
+  "according to the brand".
+- **Detail the source doesn't give** ("teenage", "prehistoric", a month or year from memory). Leave it out.
+- **Two-step events given one year** (announced 2020, closed 2021). Say which step.
+- **Check the page you fetched is the right one.** Plain titles can open a song or a broad parent article
+  ("Lego House" → the Ed Sheeran song; "Wolf cut" → Shag). Read the header line.
+- **If two pages of the copy disagree, leave the fact out.**
+- **TV prank hoaxes target private people** (Space Cadets): treat them like private crimes and skip them.
+- **Write famous hooks first per topic.** It was the only thing that got a slice to the tier mix (crime8).

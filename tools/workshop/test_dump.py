@@ -55,7 +55,8 @@ class CopyTest(unittest.TestCase):
         streams = [
             [PAGE.format(t='Catan', i=1, r='', rev=11, x="'''Catan''' was released in 1995."),
              PAGE.format(t='Settlers of Catan', i=2, r='<redirect title="Catan" />', rev=12, x='#REDIRECT [[Catan]]')],
-            [PAGE.format(t='Go (game)', i=3, r='', rev=13, x="'''Go''' is a game.")]]
+            [PAGE.format(t='Go (game)', i=3, r='', rev=13, x="'''Go''' is a game."),
+             PAGE.format(t='Marks &amp; Spencer', i=4, r='', rev=14, x="'''M&amp;S''' sells clothes.")]]
         blob, index, off = b'', [], 0
         head = bz2.compress(b'<mediawiki><siteinfo/>')
         blob += head; off = len(head)
@@ -78,6 +79,7 @@ class CopyTest(unittest.TestCase):
         self.assertEqual(self.copy.raw('settlers of catan')[0], 'Catan')     # case-insensitive, then the redirect
         self.assertEqual(self.copy.raw('Go_(game)')[0], 'Go (game)')
         self.assertIsNone(self.copy.raw('Chess'))
+        self.assertEqual(self.copy.raw('Marks & Spencer')[:2], ('Marks & Spencer', 14))   # the index escapes &
         self.assertEqual(self.copy.when, '2026-12-01')
 
     def test_library_fetch_uses_the_copy(self):

@@ -38,3 +38,37 @@ Japanese, Hindu, Korean, Southeast Asian…), cat_myth_folklore (Folklore & Fair
 fairy tales, urban legends, Celtic, Slavic, African, Native American traditions), cat_myth_creatures (Creatures &
 Cryptids: Bigfoot, Nessie, dragons, vampires, monsters across cultures), cat_myth_legends (Heroes & Legends: Arthur,
 Robin Hood, Gilgamesh, epic heroes outside Greek/Norse). Prefer the culture category for a culture's gods and heroes.
+
+## fash (home now cat_general_fashion "General")
+cat_general_fashion (General: mixed, fashion history broadly, fabrics, clothing terms, retail), cat_fash_designers
+(Designers & Fashion Houses: designers, couture houses, luxury brands, their logos and founders), cat_fash_models
+(Models & Runways: models, fashion weeks, shows, the Met Gala, magazines and editors), cat_fash_street (Streetwear &
+Sneakers: sneakers, streetwear brands, drops, hype culture), cat_fash_trends (Trends & Iconic Looks: decade styles,
+subcultures, famous outfits), cat_fash_beauty (Makeup, Skincare & Hair: cosmetics, skincare, fragrance, hairstyles,
+barbering, nails), cat_fash_accessories (Jewelry, Bags & Accessories: jewellery, gems, watches, bags, shoes other than
+sneakers, hats, eyewear).
+Lines whose `cat` is not cat_general_fashion are homed elsewhere and only list fashion in `also`: keep their `cat`
+unchanged, and in `also` replace cat_general_fashion with the best specific fashion category (or keep it if none fits).
+
+## tab (home now cat_general_games "General")
+cat_general_games (General: mixed, party games, game shows' games, gaming history broadly), cat_tab_board (Board
+Games), cat_tab_cards (Card Games & Poker: standard-deck games, poker, casino card games, Uno and similar),
+cat_tab_tcg (Trading Card Games: Magic, Pokémon TCG, Yu-Gi-Oh!, collectible card games), cat_tab_rpg (Tabletop RPGs &
+Wargames: D&D, Warhammer, miniatures), cat_tab_classic (Chess & Classic Games: chess, go, backgammon, mahjong, dominoes,
+draughts, traditional games), cat_tab_puzzles (Puzzles & Word Games: crosswords, sudoku, Wordle, Rubik's Cube, jigsaws,
+riddles), cat_tab_toys (LEGO & Toys), cat_tab_crafts (Crafts & Collecting: knitting, sewing, model kits, stamps,
+coins, trading cards as collectibles).
+Lines whose `cat` is not cat_general_games are homed elsewhere and only list games in `also`: keep their `cat`
+unchanged, and in `also` replace cat_general_games with the best specific tabletop category (or keep it if none fits).
+Video-game questions stay out of this family.
+
+## crime (no old home: tag existing questions from neighbouring families)
+Categories: cat_crime_general (General), cat_crime_heists (Heists & Cons), cat_crime_mysteries (Unsolved Mysteries:
+places, objects, disappearances of ships or planes, unexplained phenomena), cat_crime_spies (Spies & Espionage),
+cat_crime_hoaxes (Hoaxes & Forgeries), cat_crime_forensics (Forensics & Detectives: forensic science, real agencies and
+detectives, prisons), cat_crime_outlaws (Outlaws & Gangsters: historical outlaws, pirates, gangsters as public figures).
+Input lines come from TV, books, history and people categories. **Never change `cat`.** Most lines don't belong:
+write an output line only for a question that is clearly about real-world crime, spying or a mystery in the sense
+above, adding one crime category to `also` (keep every existing `also` value). Fiction (crime TV shows, detective
+novels) does not belong. The family rule is binding: never tag a question centred on a murder, serial killer, a
+private person's crime or tragedy, an assassination, an execution or partisan politics, even if it fits a category.

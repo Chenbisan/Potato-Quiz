@@ -1459,9 +1459,9 @@ const SEED_CATEGORIES = [
   { id: 'cat_movies_oscars', name: "Directors & Oscars", color: '#ffd65b', group: "Movies" },
   { id: 'cat_movies_romcom', name: "Rom-Coms & Musicals", color: '#ffdc75', group: "Movies" },
   { id: 'cat_movies_teen', name: "Teen & Coming-of-Age", color: '#ffe28e', group: "Movies" },
-  { id: 'cat_general_games', name: "Board & Card Games", color: '#6ba1ff', group: "General Knowledge" },
+  { id: 'cat_general_games', name: "General", color: '#2bb3a0', group: "Tabletop & Hobbies" }, // bank version 25: was General Knowledge › Board & Card Games
   { id: 'cat_general_money', name: "Money & Business", color: '#84b1fe', group: "General Knowledge" },
-  { id: 'cat_general_fashion', name: "Fashion & Style", color: '#9ec1ff', group: "General Knowledge" },
+  { id: 'cat_general_fashion', name: "General", color: '#f06aa0', group: "Fashion & Beauty" }, // bank version 25: was General Knowledge › Fashion & Style
   { id: 'cat_general_records', name: "Records & Firsts", color: '#a3c4fe', group: "General Knowledge" },
   { id: 'cat_general_people', name: "Famous People", color: '#a3c4fe', group: "General Knowledge" },
   { id: 'cat_science_weather', name: "Weather & Climate", color: '#ac3ffe', group: "Science" },
@@ -1544,6 +1544,29 @@ const SEED_CATEGORIES = [
   { id: 'cat_space_astronauts', name: "Astronauts", color: '#a0a0ff', group: "Space" },
   { id: 'cat_space_rockets', name: "Rockets & Space Companies", color: '#5252d6', group: "Space" },
   { id: 'cat_space_sky', name: "Night Sky & Stargazing", color: '#b3b3ff', group: "Space" },
+  // bank version 25: the Fashion & Beauty, Tabletop & Hobbies and True Crime & Mysteries families. Fashion & Style and
+  // Board & Card Games become their General categories (see the version-25 upgrade step)
+  { id: 'cat_fash_designers', name: "Designers & Fashion Houses", color: '#e84f8c', group: "Fashion & Beauty" },
+  { id: 'cat_fash_models', name: "Models & Runways", color: '#f47fb0', group: "Fashion & Beauty" },
+  { id: 'cat_fash_street', name: "Streetwear & Sneakers", color: '#d93d7a', group: "Fashion & Beauty" },
+  { id: 'cat_fash_trends', name: "Trends & Iconic Looks", color: '#f792bd', group: "Fashion & Beauty" },
+  { id: 'cat_fash_beauty', name: "Makeup, Skincare & Hair", color: '#fba5c9', group: "Fashion & Beauty" },
+  { id: 'cat_fash_accessories', name: "Jewelry, Bags & Accessories", color: '#c72f6b', group: "Fashion & Beauty" },
+  { id: 'cat_tab_board', name: "Board Games", color: '#22a090', group: "Tabletop & Hobbies" },
+  { id: 'cat_tab_cards', name: "Card Games & Poker", color: '#35c4b0', group: "Tabletop & Hobbies" },
+  { id: 'cat_tab_tcg', name: "Trading Card Games", color: '#1a8c7d', group: "Tabletop & Hobbies" },
+  { id: 'cat_tab_rpg', name: "Tabletop RPGs & Wargames", color: '#46d1be', group: "Tabletop & Hobbies" },
+  { id: 'cat_tab_classic', name: "Chess & Classic Games", color: '#127a6c', group: "Tabletop & Hobbies" },
+  { id: 'cat_tab_puzzles', name: "Puzzles & Word Games", color: '#5edccb', group: "Tabletop & Hobbies" },
+  { id: 'cat_tab_toys', name: "LEGO & Toys", color: '#7ee5d7', group: "Tabletop & Hobbies" },
+  { id: 'cat_tab_crafts', name: "Crafts & Collecting", color: '#0f6e62', group: "Tabletop & Hobbies" },
+  { id: 'cat_crime_general', name: "General", color: '#8a7fb8', group: "True Crime & Mysteries" },
+  { id: 'cat_crime_heists', name: "Heists & Cons", color: '#7a6eaa', group: "True Crime & Mysteries" },
+  { id: 'cat_crime_mysteries', name: "Unsolved Mysteries", color: '#9a90c6', group: "True Crime & Mysteries" },
+  { id: 'cat_crime_spies', name: "Spies & Espionage", color: '#6a5e9c', group: "True Crime & Mysteries" },
+  { id: 'cat_crime_hoaxes', name: "Hoaxes & Forgeries", color: '#aaa1d2', group: "True Crime & Mysteries" },
+  { id: 'cat_crime_forensics', name: "Forensics & Detectives", color: '#5b4f8e', group: "True Crime & Mysteries" },
+  { id: 'cat_crime_outlaws', name: "Outlaws & Gangsters", color: '#b9b1dc', group: "True Crime & Mysteries" },
 ];
 // Starter questions moved to the Obscure tier in version 8 (pre-1990 topics most players won't know), by number within their category
 const SEED_RETIER = {"actors":"11,81,98,112,113,114,115,116,117,118,121,122,124,125,128,129,131,132,133,134,135,136,137,138,139,142,145,146,149,150","anime":"59,98,144,151,152,209","body":"86,135","cars":"79,131,133,134,135,138,146","dentistry":"109,111,130,131,138","disney":"113,150","disney_parks":"28,36,41","games":"105,121,133,141","gossip":"129,130,131,135,141,142","memes":"12,98,99,107","movies":"63,81,95,99,108,118,119,122,129","music":"87,88,89,124,128,130,131,132,133,134,135,136,137,138,140,141,142,144","space":"54,94,106,114,135,140","sports":"117,121,126,134,203,204,206,207,208,225,229,233,236,237","tech":"121,122,129,133,135,144,150,151,152","tv":"52,53,54,55,97,119,131,132,199,203"};
@@ -1852,6 +1875,24 @@ function upgrade(d) {
       const order = new Map(SEED_CATEGORIES.map((c, i) => [c.id, i]));
       d.categories = d.categories.map((c, i) => [c, order.get(c.id) ?? 10000 + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
     }
+    if (fromVersion < 25) {
+      // Three new families. Fashion & Style becomes Fashion & Beauty › General and Board & Card Games becomes
+      // Tabletop & Hobbies › General (names and colors kept if the player changed them). If a player had one of them
+      // turned off, its family's new categories start off too. True Crime & Mysteries is all new.
+      const moves = [['cat_general_fashion', 'Fashion & Beauty', 'Fashion & Style', '#9ec1ff'],
+        ['cat_general_games', 'Tabletop & Hobbies', 'Board & Card Games', '#6ba1ff']];
+      for (const [id, toGroup, oldName, oldColor] of moves) {
+        const mine = d.categories.find(c => c.id === id), sc = SEED_CATEGORIES.find(c => c.id === id);
+        if (mine?.group !== 'General Knowledge') continue;
+        mine.group = toGroup;
+        if (mine.name === oldName) mine.name = sc.name;
+        if (mine.color === oldColor) mine.color = sc.color;
+        const subIds = SEED_CATEGORIES.filter(c => c.group === toGroup && c.id !== id).map(c => c.id);
+        try { if (roster.offCats?.includes(id)) { roster.offCats.push(...subIds.filter(x => !roster.offCats.includes(x))); saveRoster(); } } catch (e) {}
+      }
+      const order = new Map(SEED_CATEGORIES.map((c, i) => [c.id, i]));
+      d.categories = d.categories.map((c, i) => [c, order.get(c.id) ?? 10000 + i]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+    }
     if (fromVersion < 4 && d.settings.targetPoints === 10) d.settings.targetPoints = 30; // old default → new default
     // If the user deleted or renamed tiers, map seed tiers onto theirs by difficulty rank
     const ranked = d.tiers; // already in difficulty order (see the version-9 step)
@@ -1894,13 +1935,13 @@ const NO_CAT = { name: 'Uncategorized', color: '#777799' };
 // player made, goes to More; any new "… Culture" family joins Culture by itself.
 const SECTIONS = [
   { id: 'screen', icon: '🎬', name: 'Screen', families: ['Television', 'Movies', 'Anime', 'Disney', 'Superheroes & Comics', 'Fantasy & Sci-Fi Worlds'] },
-  { id: 'games', icon: '🎮', name: 'Games', families: ['Video Games', 'Pokémon'] },
+  { id: 'games', icon: '🎮', name: 'Games', families: ['Video Games', 'Pokémon', 'Tabletop & Hobbies'] },
   { id: 'books', icon: '📚', name: 'Books & Music', families: ['Books & Literature', 'Music'] },
   { id: 'culture', icon: '🌍', name: 'Culture', families: [] }, // every regional "… Culture" family not listed elsewhere (Pop and Internet Culture are Everyday Life)
   { id: 'science', icon: '🔬', name: 'Science & Tech', families: ['Science', 'Space', 'Technology', 'Math', 'Animals'] },
-  { id: 'history', icon: '🏛️', name: 'History & Places', families: ['History', 'Geography', 'Mythology & Folklore'] },
+  { id: 'history', icon: '🏛️', name: 'History & Places', families: ['History', 'Geography', 'Mythology & Folklore', 'True Crime & Mysteries'] },
   { id: 'health', icon: '🏥', name: 'Health', families: ['Medicine', 'Dentistry'] },
-  { id: 'everyday', icon: '🏠', name: 'Everyday Life', families: ['Food', 'Cars', 'Sports', 'Generations', 'Pop Culture', 'Internet Culture', 'General Knowledge'] },
+  { id: 'everyday', icon: '🏠', name: 'Everyday Life', families: ['Food', 'Cars', 'Sports', 'Generations', 'Pop Culture', 'Internet Culture', 'Fashion & Beauty', 'General Knowledge'] },
   { id: 'afterdark', icon: '🔞', name: 'After Dark', families: ['After Dark'] },
   { id: 'more', icon: '📦', name: 'More', families: [] }, // families and categories not listed above
 ];

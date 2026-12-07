@@ -13,7 +13,7 @@ Wikipedia's servers: it's instant, costs nothing, and never hits a rate limit, s
 Each command runs in a fresh shell, so put your agent name in the helper itself; lookups are logged per agent:
 
     S() { PQ_AGENT=<your slice id> python3 tools/workshop/sources.py "$@"; }   # define it in every command you run
-    S find catan 1995              # lines where all the words appear close together: best for checking one fact
+    S find catan 1995              # lines where all the words appear close together (the page title counts): best for one fact; a miss lists the closest lines
     S grep "spiel des jahres"      # regex search over every page (case-insensitive); -C 1 for context
     S show "Catan" --section Gameplay
     S fetch "Kennerspiel des Jahres" "Wingspan (board game)" --tag tabletop    # add pages, then search again

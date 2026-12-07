@@ -42,7 +42,8 @@ Write `work/wave<N>/verify/<slice>.jsonl`, one line per question line, in order:
 `tag` (required for fix and drop) is the mistake type; use one of: `wrong-fact`, `disputed`, `changing-fact`,
 `version`, `ambiguous`, `two-right-answers`, `giveaway`, `answer-stands-out`, `weak-wrongs`, `tier`, `dull`,
 `repeat`, `wrong-category`, `politics`, `tone`, `other`. `fix` holds only the fields that change, with complete new
-values (e.g. the full `wrong` list).
+values (e.g. the full `wrong` list). `also` holds only category ids (from `catlist.txt`), never another name for the answer: put
+an alternative name in `a` itself if it's needed.
 
 ## Tiers (for judging)
 t1 Easy: most players get it. t2 Medium. t3 Hard: fans or keen players. t4 Obscure: experts; also pre-1990 things

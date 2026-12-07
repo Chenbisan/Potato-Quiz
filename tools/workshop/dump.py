@@ -88,6 +88,7 @@ def build(path):
     with bz2.open(idx[-1], 'rt', encoding='utf-8') as f:
         for line in f:
             off, _, title = line.rstrip('\n').split(':', 2)
+            title = html.unescape(title)   # the index escapes & " ' as XML entities; page XML is parsed unescaped
             off = int(off); offsets.add(off)
             rows.append((title, title.casefold(), off)); n += 1
             if len(rows) >= 200_000:

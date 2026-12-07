@@ -7,7 +7,9 @@ Usage:  python3 tools/workshop/build_bank.py <wave dir> <questions.json> <new ve
   on from the highest id already used for that key, and "since": <new version>. Working fields (topic, note, _src)
   are dropped. Writes <wave>/final/ids.tsv mapping slice:line -> new id, for the coverage ledger.
 - <wave>/sort/out_*.jsonl: existing questions moved to a new home category (and optional extra categories).
-Writes questions.json in the bank's one-question-per-line layout unless --dry.
+Writes questions.json in the bank's one-question-per-line layout unless --dry. Stops without writing if a `cat` or
+`also` value isn't a category id in the game (SEED_CATEGORIES in the index.html beside questions.json): add new
+categories to the game first.
 """
 import collections, glob, json, os, re, sys
 
@@ -49,6 +51,13 @@ def main():
             assert q['id'] not in by_id
             by_id[q['id']] = q; qs.append(q); added[q['cat']] += 1
 
+    known = game_categories(os.path.join(os.path.dirname(os.path.abspath(bank_path)), 'index.html'))
+    if known:
+        bad = [(q['id'], c) for q in qs for c in [q['cat'], *q.get('also', [])] if c not in known]
+        if bad:
+            for i, c in bad[:20]: print(f'  {i}: {c!r} is not a game category', file=sys.stderr)
+            sys.exit(f'{len(bad)} unknown category value(s); nothing written')
+
     bank['version'] = version
     print(f'added {sum(added.values())} new questions; moved {sum(moved.values())} existing; bank now {len(qs)}')
     for (a, b), n in sorted(moved.items()): print(f'  moved {n:4}  {a} -> {b}')
@@ -59,6 +68,13 @@ def main():
         f.write(f'{{"version": {version},\n "questions": [\n')
         f.write(',\n'.join(json.dumps(q, ensure_ascii=False) for q in qs))
         f.write('\n],\n "related": ' + json.dumps(bank.get('related', []), ensure_ascii=False) + '\n}\n')
+
+
+def game_categories(index_path):
+    """Category ids in the game's SEED_CATEGORIES, or None if there is no index.html to read."""
+    if not os.path.exists(index_path): return None
+    with open(index_path, encoding='utf-8') as f: html = f.read()
+    return set(re.findall(r"\{ id: '(cat_[a-z0-9_]+)'", html))
 
 
 if __name__ == '__main__':
