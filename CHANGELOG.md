@@ -1,5 +1,13 @@
 # What's new in Potato Quiz
 
+## 5.6.0 — 2026-12-07
+- **About 4,400 new questions** in three new families, each one fact-checked before it went in:
+  - **👗 Fashion & Beauty:** Designers & Fashion Houses, Models & Runways, Streetwear & Sneakers, Trends & Iconic Looks, Makeup, Skincare & Hair, and Jewelry, Bags & Accessories. The old Fashion & Style questions are sorted into these.
+  - **🎲 Tabletop & Hobbies:** Board Games, Card Games & Poker, Trading Card Games, Tabletop RPGs & Wargames, Chess & Classic Games, Puzzles & Word Games, LEGO & Toys, and Crafts & Collecting. The old Board & Card Games questions are sorted into these.
+  - **🔍 True Crime & Mysteries:** Heists & Cons, Unsolved Mysteries, Spies & Espionage, Hoaxes & Forgeries, Forensics & Detectives, and Outlaws & Gangsters.
+- If you had Fashion & Style or Board & Card Games turned off, the new categories in its family start off too.
+- **Fixed:** the Depop question now calls it London-based. It was founded in Italy.
+
 ## 5.5.0 — 2026-12-06
 - **About 6,900 new questions** in four areas, each one fact-checked before it went in:
   - **🌐 Internet Culture**, a new family: Memes, Viral Moments, TikTok & Trends, Twitch & Streaming, Online Communities & Slang, and Influencers & YouTubers. Memes and Influencers & YouTubers move here from Pop Culture.
