@@ -12,3 +12,6 @@ A team quiz game that runs entirely in the browser — no install, works on Wind
 Your questions and settings are saved in your own browser on this site.
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+**Adding questions:** the question pipeline and how to set up a machine for it are in
+[tools/workshop/README.md](tools/workshop/README.md#setting-up-a-new-machine).
